@@ -38,7 +38,6 @@ require_once($CFG->libdir . '/completionlib.php');
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class view_sisplay extends external_api {
-
     /**
      * Describes the parameters of execute.
      *

@@ -36,7 +36,6 @@ require_once($CFG->dirroot . '/mod/sisplay/lib.php');
  * @covers     ::sisplay_update_grades
  */
 final class grade_test extends advanced_testcase {
-
     /**
      * The grade is the watched percentage scaled to the maximum grade.
      */

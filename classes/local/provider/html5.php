@@ -30,7 +30,6 @@ use stored_file;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class html5 implements provider_interface {
-
     /**
      * The template that renders this provider's player.
      *

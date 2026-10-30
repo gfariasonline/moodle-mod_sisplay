@@ -32,7 +32,6 @@ use mod_sisplay\local\tracking\progress_service;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class get_state extends external_api {
-
     /**
      * Describes the parameters of execute.
      *

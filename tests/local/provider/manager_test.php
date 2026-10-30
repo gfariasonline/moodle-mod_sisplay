@@ -29,7 +29,6 @@ use mod_sisplay\local\source\source;
  * @covers     \mod_sisplay\local\provider\manager
  */
 final class manager_test extends advanced_testcase {
-
     /**
      * Each source type maps to the provider that plays it.
      */

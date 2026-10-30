@@ -36,9 +36,10 @@ require_once($CFG->dirroot . '/mod/sisplay/lib.php');
  * @category   test
  * @copyright  2026 GFARIAS
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \backup_sisplay_activity_task
+ * @covers     \restore_sisplay_activity_task
  */
 final class backup_restore_test extends advanced_testcase {
-
     /**
      * Loads the backup and restore fixtures.
      *

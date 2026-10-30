@@ -28,7 +28,6 @@ use advanced_testcase;
  * @covers     \mod_sisplay\local\source\blocklist
  */
 final class blocklist_test extends advanced_testcase {
-
     /**
      * A blocked domain also blocks its subdomains, and nothing else.
      */

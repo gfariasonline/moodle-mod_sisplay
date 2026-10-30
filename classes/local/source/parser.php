@@ -27,7 +27,6 @@ namespace mod_sisplay\local\source;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class parser {
-
     /** @var string Characters that never belong to an acceptable source input. */
     private const FORBIDDEN = '/[\s"\'<>\\\\\x00-\x1f\x7f]/';
 

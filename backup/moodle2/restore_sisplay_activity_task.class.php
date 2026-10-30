@@ -36,7 +36,6 @@ require_once($CFG->dirroot . '/mod/sisplay/backup/moodle2/restore_sisplay_stepsl
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class restore_sisplay_activity_task extends restore_activity_task {
-
     /**
      * No particular settings for this activity.
      *

@@ -35,7 +35,6 @@ require_once($CFG->dirroot . '/mod/sisplay/lib.php');
  * @covers     \mod_sisplay\external\get_state
  */
 final class get_state_test extends advanced_testcase {
-
     /**
      * The service returns only the progress of the current learner.
      */

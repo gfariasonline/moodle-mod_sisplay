@@ -40,7 +40,6 @@ require_once($CFG->dirroot . '/mod/sisplay/lib.php');
  * @covers     \mod_sisplay\privacy\provider
  */
 final class provider_test extends provider_testcase {
-
     /**
      * The metadata lists the progress table and the external providers.
      */

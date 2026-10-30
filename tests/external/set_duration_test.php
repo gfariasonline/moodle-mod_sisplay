@@ -35,7 +35,6 @@ require_once($CFG->dirroot . '/mod/sisplay/lib.php');
  * @covers     \mod_sisplay\external\set_duration
  */
 final class set_duration_test extends advanced_testcase {
-
     /**
      * Only someone who can edit the activity may set the duration.
      */

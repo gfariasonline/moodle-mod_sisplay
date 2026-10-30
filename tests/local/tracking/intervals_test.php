@@ -28,7 +28,6 @@ use advanced_testcase;
  * @covers     \mod_sisplay\local\tracking\intervals
  */
 final class intervals_test extends advanced_testcase {
-
     /**
      * Overlapping and adjacent segments become a single interval.
      */

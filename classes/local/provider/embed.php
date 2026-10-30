@@ -28,7 +28,6 @@ use stdClass;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class embed implements provider_interface {
-
     /** @var string The sandbox policy applied to the embed iframe. */
     public const SANDBOX = 'allow-scripts allow-same-origin allow-presentation allow-popups';
 

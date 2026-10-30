@@ -30,9 +30,10 @@ require_once($CFG->dirroot . '/mod/sisplay/lib.php');
  * @category   test
  * @copyright  2026 GFARIAS
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     ::sisplay_reset_userdata
+ * @covers     ::sisplay_delete_instance
  */
 final class reset_test extends advanced_testcase {
-
     /**
      * Resetting the user data deletes the progress but keeps the activity.
      */

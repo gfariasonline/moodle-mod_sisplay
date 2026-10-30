@@ -38,7 +38,6 @@ require_once($CFG->dirroot . '/mod/sisplay/lib.php');
  * @covers     \mod_sisplay\completion\custom_completion
  */
 final class custom_completion_test extends advanced_testcase {
-
     /**
      * The rule is satisfied at the target and not below it.
      */

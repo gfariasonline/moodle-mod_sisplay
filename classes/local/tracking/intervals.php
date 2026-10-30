@@ -30,7 +30,6 @@ namespace mod_sisplay\local\tracking;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class intervals {
-
     /** @var int The shortest merged interval that earns credit, in milliseconds. */
     private const MIN_LENGTH_MS = 250;
 

@@ -35,7 +35,6 @@ require_once($CFG->dirroot . '/mod/sisplay/lib.php');
  * @covers     \mod_sisplay\local\tracking\progress_service
  */
 final class progress_service_test extends advanced_testcase {
-
     /**
      * The first batch creates the single progress row of the learner.
      */

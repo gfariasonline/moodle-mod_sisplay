@@ -28,7 +28,6 @@ use advanced_testcase;
  * @covers     \mod_sisplay\local\source\parser
  */
 final class parser_test extends advanced_testcase {
-
     /**
      * Every accepted YouTube format yields the bare video id.
      *

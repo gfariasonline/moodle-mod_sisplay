@@ -33,7 +33,6 @@ require_once($CFG->dirroot . '/mod/sisplay/lib.php');
  * @covers     \mod_sisplay\external\view_sisplay
  */
 final class view_sisplay_test extends advanced_testcase {
-
     /**
      * Viewing the activity triggers the course module viewed event.
      */

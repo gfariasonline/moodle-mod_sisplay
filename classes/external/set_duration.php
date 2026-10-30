@@ -38,7 +38,6 @@ require_once($CFG->dirroot . '/mod/sisplay/lib.php');
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class set_duration extends external_api {
-
     /** @var int The shortest accepted duration, in milliseconds. */
     private const MIN_DURATION_MS = 1;
 

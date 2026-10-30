@@ -34,7 +34,6 @@ require_once($CFG->dirroot . '/mod/sisplay/lib.php');
  * @covers     \mod_sisplay\external\save_progress
  */
 final class save_progress_test extends advanced_testcase {
-
     /**
      * An enrolled student has the batch recorded and the percentage returned.
      */

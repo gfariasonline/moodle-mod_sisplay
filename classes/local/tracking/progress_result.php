@@ -24,7 +24,6 @@ namespace mod_sisplay\local\tracking;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class progress_result {
-
     /**
      * Constructor.
      *

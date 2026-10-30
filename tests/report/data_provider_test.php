@@ -36,7 +36,6 @@ require_once($CFG->dirroot . '/lib/grouplib.php');
  * @covers     \mod_sisplay\report\data_provider
  */
 final class data_provider_test extends advanced_testcase {
-
     /**
      * Only enrolled users who can view the activity are listed.
      */

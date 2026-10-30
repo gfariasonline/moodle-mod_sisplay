@@ -24,7 +24,6 @@ namespace mod_sisplay\local\source;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class source {
-
     /** @var string A YouTube video; the reference is the 11-character video id. */
     public const YOUTUBE = 'youtube';
 

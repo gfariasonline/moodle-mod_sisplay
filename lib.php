@@ -169,8 +169,11 @@ function sisplay_source_changed(stdClass $old, stdClass $new): bool {
  * @param context_module $context The activity context.
  * @return array
  */
-function sisplay_get_client_options(stdClass $sisplay, \mod_sisplay\local\source\source $source,
-        context_module $context): array {
+function sisplay_get_client_options(
+    stdClass $sisplay,
+    \mod_sisplay\local\source\source $source,
+    context_module $context
+): array {
     return [
         'sourcetype' => $source->type,
         'ishls' => $source->is_hls(),

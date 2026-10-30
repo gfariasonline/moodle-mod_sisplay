@@ -36,7 +36,6 @@ require_once($CFG->libdir . '/grouplib.php');
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class data_provider {
-
     /** @var int A group id that matches nobody, used to hide everything. */
     private const NO_GROUPS = -1;
 

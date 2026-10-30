@@ -24,7 +24,6 @@ namespace mod_sisplay\local\source;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class blocklist {
-
     /**
      * Whether the URL is hosted on a blocked domain or on a subdomain of one.
      *

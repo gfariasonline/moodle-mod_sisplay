@@ -35,9 +35,11 @@ require_once($CFG->dirroot . '/mod/sisplay/lib.php');
  * @category   test
  * @copyright  2026 GFARIAS
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \mod_sisplay\output\player
+ * @covers     \mod_sisplay\local\provider\manager
+ * @covers     \mod_sisplay\local\provider\html5
  */
 final class security_render_test extends advanced_testcase {
-
     /** @var string[] The only attributes an iframe may carry. */
     private const IFRAME_WHITELIST = [
         'id', 'class', 'src', 'title', 'sandbox', 'referrerpolicy',
