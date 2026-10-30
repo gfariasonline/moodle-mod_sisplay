@@ -60,8 +60,8 @@ export const create = (cmid, callbacks = {}) => {
      * @param {number} endms End in milliseconds.
      */
     const add = (startms, endms) => {
-        const start = Math.round(startms);
-        const end = Math.round(endms);
+        const start = Math.floor(startms);
+        const end = Math.ceil(endms);
         if (!(end > start)) {
             return;
         }
@@ -126,7 +126,7 @@ export const create = (cmid, callbacks = {}) => {
         }
 
         try {
-            const result = await Ajax.call([{methodname: 'mod_sisplay_save_progress', args}], true, false)[0];
+            const result = await Ajax.call([{methodname: 'mod_sisplay_save_progress', args}])[0];
             inflight = null;
             if (callbacks.onSaved) {
                 callbacks.onSaved(result);
