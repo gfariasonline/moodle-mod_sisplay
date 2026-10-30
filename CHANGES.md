@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 (alpha)
+
+- Fix: setting the duration (teacher's first visit) now also updates the completion state of learners who had already watched enough.
+- New settings: player size (16:9, 4:3, 21:9, 1:1) and show player controls (click plays or pauses when hidden).
+- Fix: progress batches no longer leave 1 ms gaps; the tracker uses the logged-in ajax endpoint.
+
 ## 0.1.0 (alpha)
 
 - Video activity with five sources: YouTube, Vimeo (including unlisted links with hash), uploaded file, direct link (mp4 and m3u8) and generic embed (display only).

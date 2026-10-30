@@ -19,6 +19,8 @@
         <FIELD NAME="completionpercent" TYPE="int" LENGTH="3" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Percentage of the video to watch for completion; 0 disables the rule"/>
         <FIELD NAME="grade" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Maximum grade; 0 means not graded"/>
         <FIELD NAME="blockseek" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 prevents skipping ahead of the watched point in the player"/>
+        <FIELD NAME="playersize" TYPE="char" LENGTH="5" NOTNULL="true" DEFAULT="16:9" SEQUENCE="false" COMMENT="Player aspect ratio: 16:9, 4:3, 21:9 or 1:1"/>
+        <FIELD NAME="showcontrols" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="1 shows the player controls"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
       </FIELDS>

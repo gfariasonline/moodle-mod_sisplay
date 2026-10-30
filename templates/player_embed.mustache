@@ -29,16 +29,18 @@
     * title - accessible title for the iframe.
     * sandbox - the sandbox policy.
     * referrerpolicy - the referrer policy.
+    * ratioclass - the CSS class of the player aspect ratio.
 
     Example context (json):
     {
         "videourl": "https://player.example.com/embed/1",
         "title": "Example embed",
         "sandbox": "allow-scripts allow-same-origin allow-presentation allow-popups",
-        "referrerpolicy": "strict-origin-when-cross-origin"
+        "referrerpolicy": "strict-origin-when-cross-origin",
+        "ratioclass": "mod_sisplay-ratio-16-9"
     }
 }}
-<div class="mod_sisplay-player mod_sisplay-embed" data-region="sisplay-player">
+<div class="mod_sisplay-player mod_sisplay-embed {{ratioclass}}" data-region="sisplay-player">
     <iframe src="{{videourl}}"
             title="{{title}}"
             sandbox="{{sandbox}}"

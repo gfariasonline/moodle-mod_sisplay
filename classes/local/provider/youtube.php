@@ -54,6 +54,9 @@ final class youtube implements provider_interface {
 
         $embedurl = 'https://www.youtube-nocookie.com/embed/' . rawurlencode($source->reference)
             . '?enablejsapi=1&playsinline=1&rel=0&origin=' . rawurlencode($origin);
+        if (empty($sisplay->showcontrols)) {
+            $embedurl .= '&controls=0';
+        }
 
         return [
             'embedurl' => $embedurl,

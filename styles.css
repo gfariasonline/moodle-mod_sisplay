@@ -7,9 +7,25 @@
 .mod_sisplay-player iframe,
 .mod_sisplay-player .mod_sisplay-video {
     width: 100%;
+    height: auto;
     aspect-ratio: 16 / 9;
     border: 0;
     background: #000;
+}
+
+.mod_sisplay-ratio-4-3 iframe,
+.mod_sisplay-ratio-4-3 .mod_sisplay-video {
+    aspect-ratio: 4 / 3;
+}
+
+.mod_sisplay-ratio-21-9 iframe,
+.mod_sisplay-ratio-21-9 .mod_sisplay-video {
+    aspect-ratio: 21 / 9;
+}
+
+.mod_sisplay-ratio-1-1 iframe,
+.mod_sisplay-ratio-1-1 .mod_sisplay-video {
+    aspect-ratio: 1 / 1;
 }
 
 .mod_sisplay-map {

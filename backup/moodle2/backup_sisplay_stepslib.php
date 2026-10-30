@@ -43,6 +43,7 @@ class backup_sisplay_activity_structure_step extends backup_activity_structure_s
         $sisplay = new backup_nested_element('sisplay', ['id'], [
             'name', 'intro', 'introformat', 'sourcetype', 'sourceref', 'sourcehash',
             'durationms', 'durationstate', 'completionpercent', 'grade', 'blockseek',
+            'playersize', 'showcontrols',
             'timecreated', 'timemodified',
         ]);
 

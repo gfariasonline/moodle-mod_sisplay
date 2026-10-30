@@ -35,6 +35,29 @@ use templatable;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class player implements renderable, templatable {
+    /** @var string[] The accepted player aspect ratios. */
+    public const SIZES = ['16:9', '4:3', '21:9', '1:1'];
+
+    /**
+     * The aspect ratios offered by the form, as value => label.
+     *
+     * @return string[]
+     */
+    public static function size_options(): array {
+        return array_combine(self::SIZES, self::SIZES);
+    }
+
+    /**
+     * The CSS class of an aspect ratio; anything not in the accepted list falls back to 16:9.
+     *
+     * @param string $size The stored ratio.
+     * @return string
+     */
+    public static function ratio_class(string $size): string {
+        $size = in_array($size, self::SIZES, true) ? $size : self::SIZES[0];
+
+        return 'mod_sisplay-ratio-' . str_replace(':', '-', $size);
+    }
     /**
      * Constructor.
      *
@@ -68,6 +91,9 @@ class player implements renderable, templatable {
      * @return array
      */
     public function export_for_template(renderer_base $output): array {
-        return manager::for_source($this->source)->export($this->source, $this->sisplay, $this->context);
+        $data = manager::for_source($this->source)->export($this->source, $this->sisplay, $this->context);
+        $data['ratioclass'] = self::ratio_class((string) ($this->sisplay->playersize ?? ''));
+
+        return $data;
     }
 }

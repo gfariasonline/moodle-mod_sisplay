@@ -93,6 +93,12 @@ class set_duration extends external_api {
         $sisplay->durationstate = duration::VERIFIED;
         progress_service::recompute_percent($sisplay);
 
+        // Learners who watched while the duration was unknown may now meet the completion rule and have a grade.
+        $userids = $DB->get_fieldset_select('sisplay_progress', 'userid', 'sisplayid = :id', ['id' => $sisplay->id]);
+        foreach ($userids as $userid) {
+            sisplay_update_completion_and_grade($sisplay, (int) $userid);
+        }
+
         return [
             'durationms' => $durationms,
             'durationstate' => duration::VERIFIED,

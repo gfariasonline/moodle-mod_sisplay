@@ -30,15 +30,18 @@
     * embedurl - (optional) iframe src, set by the YouTube and Vimeo providers.
     * videourl - (optional) media src, set by the HTML5 provider.
     * mimetype - (optional) type hint for the HTML5 source element.
+    * controls - (optional) whether the video element shows its controls.
+    * ratioclass - the CSS class of the player aspect ratio.
     * title - accessible title for the player.
 
     Example context (json):
     {
         "embedurl": "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?enablejsapi=1",
+        "ratioclass": "mod_sisplay-ratio-16-9",
         "title": "Example video"
     }
 }}
-<div class="mod_sisplay-player" data-region="sisplay-player">
+<div class="mod_sisplay-player {{ratioclass}}" data-region="sisplay-player">
     {{#embedurl}}
         <iframe src="{{embedurl}}"
                 title="{{title}}"
@@ -49,7 +52,7 @@
                 data-region="sisplay-iframe"></iframe>
     {{/embedurl}}
     {{#videourl}}
-        <video controls playsinline class="mod_sisplay-video" data-region="sisplay-video">
+        <video{{#controls}} controls{{/controls}} playsinline class="mod_sisplay-video" data-region="sisplay-video">
             <source src="{{videourl}}"{{#mimetype}} type="{{mimetype}}"{{/mimetype}}>
         </video>
     {{/videourl}}

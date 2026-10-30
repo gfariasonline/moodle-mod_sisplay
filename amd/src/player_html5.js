@@ -41,6 +41,11 @@ export const create = async(region, options, handlers) => {
         hls.attachMedia(video);
     }
 
+    if (!options.showcontrols) {
+        // Without the native controls the learner needs a way to start and stop the video.
+        video.addEventListener('click', () => (video.paused ? video.play() : video.pause()));
+    }
+
     video.addEventListener('timeupdate', () => handlers.onTime(video.currentTime * 1000));
     video.addEventListener('play', () => handlers.onPlay(video.currentTime * 1000));
     video.addEventListener('pause', () => handlers.onPause(video.currentTime * 1000));

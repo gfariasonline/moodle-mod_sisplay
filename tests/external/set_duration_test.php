@@ -123,6 +123,39 @@ final class set_duration_test extends advanced_testcase {
     }
 
     /**
+     * Learners who already watched enough complete the activity once the duration is known.
+     */
+    public function test_set_duration_updates_completion_of_existing_progress(): void {
+        global $CFG;
+        require_once($CFG->libdir . '/completionlib.php');
+        $this->resetAfterTest();
+        $this->mock_clock_with_frozen(1700000000);
+        $course = $this->getDataGenerator()->create_course(['enablecompletion' => 1]);
+        $activity = $this->create_activity($course->id, [
+            'durationms' => 0,
+            'durationstate' => duration::UNKNOWN,
+            'completion' => COMPLETION_TRACKING_AUTOMATIC,
+            'completionpercent' => 50,
+            'completionpercentenabled' => 1,
+        ]);
+        $cm = get_coursemodule_from_instance('sisplay', $activity->id);
+
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        progress_service::record_batch($activity, $student->id, 'batch-1', [['start' => 0, 'end' => 60000]], 60000);
+
+        $completion = new \completion_info($course);
+        $this->assertNotEquals(COMPLETION_COMPLETE, $completion->get_data($cm, false, $student->id)->completionstate);
+
+        $teacher = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($teacher->id, $course->id, 'editingteacher');
+        $this->setUser($teacher);
+        set_duration::execute($cm->id, 100000);
+
+        $this->assertEquals(COMPLETION_COMPLETE, $completion->get_data($cm, false, $student->id)->completionstate);
+    }
+
+    /**
      * Creates a sisplay activity.
      *
      * @param int $courseid The course id.

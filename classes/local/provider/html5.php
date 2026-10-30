@@ -74,6 +74,7 @@ final class html5 implements provider_interface {
             'videourl' => $videourl,
             'mimetype' => $mimetype,
             'ishls' => $source->is_hls(),
+            'controls' => !empty($sisplay->showcontrols),
             'title' => format_string($sisplay->name),
             'istracked' => $this->supports_tracking(),
         ];

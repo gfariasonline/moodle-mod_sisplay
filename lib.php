@@ -62,6 +62,8 @@ function sisplay_apply_defaults(stdClass $data): void {
         'completionpercent' => 0,
         'grade' => 0,
         'blockseek' => 0,
+        'playersize' => '16:9',
+        'showcontrols' => 1,
     ];
     foreach ($defaults as $name => $value) {
         if (!isset($data->$name) || $data->$name === '') {
@@ -178,6 +180,7 @@ function sisplay_get_client_options(
         'sourcetype' => $source->type,
         'ishls' => $source->is_hls(),
         'blockseek' => (bool) $sisplay->blockseek,
+        'showcontrols' => !empty($sisplay->showcontrols),
         'canset' => has_capability('mod/sisplay:addinstance', $context),
         'durationstate' => (string) $sisplay->durationstate,
         'libs' => [

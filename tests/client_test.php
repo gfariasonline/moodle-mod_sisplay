@@ -85,6 +85,39 @@ final class client_test extends advanced_testcase {
     }
 
     /**
+     * The player size and the controls switch reach the markup, and an unknown size falls back to 16:9.
+     */
+    public function test_player_size_and_controls_reach_the_markup(): void {
+        global $DB, $PAGE;
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $activity = $this->getDataGenerator()->create_module('sisplay', [
+            'course' => $course->id,
+            'sourcetype' => 'youtube',
+            'sourceref' => 'dQw4w9WgXcQ',
+            'playersize' => '4:3',
+            'showcontrols' => 0,
+        ]);
+        $sisplay = $DB->get_record('sisplay', ['id' => $activity->id], '*', MUST_EXIST);
+        $context = \context_module::instance($activity->cmid);
+        $output = $PAGE->get_renderer('core');
+
+        $data = (new \mod_sisplay\output\player(sisplay_get_source($sisplay), $sisplay, $context))
+            ->export_for_template($output);
+        $this->assertSame('mod_sisplay-ratio-4-3', $data['ratioclass']);
+        $this->assertStringContainsString('&controls=0', $data['embedurl']);
+
+        $sisplay->showcontrols = 1;
+        $sisplay->playersize = '<script>';
+        $data = (new \mod_sisplay\output\player(sisplay_get_source($sisplay), $sisplay, $context))
+            ->export_for_template($output);
+        $this->assertSame('mod_sisplay-ratio-16-9', $data['ratioclass']);
+        $this->assertStringNotContainsString('controls=0', $data['embedurl']);
+        $options = sisplay_get_client_options($sisplay, sisplay_get_source($sisplay), $context);
+        $this->assertTrue($options['showcontrols']);
+    }
+
+    /**
      * Every file under thirdparty/ is declared with a version and a license.
      */
     public function test_thirdparty_libs_are_declared(): void {

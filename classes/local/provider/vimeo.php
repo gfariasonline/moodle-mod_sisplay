@@ -47,6 +47,9 @@ final class vimeo implements provider_interface {
      */
     public function export(source $source, stdClass $sisplay, context_module $context): array {
         $embedurl = 'https://player.vimeo.com/video/' . rawurlencode($source->reference) . '?playsinline=1';
+        if (empty($sisplay->showcontrols)) {
+            $embedurl .= '&controls=0';
+        }
         if ($source->hash !== '') {
             $embedurl .= '&h=' . rawurlencode($source->hash);
         }

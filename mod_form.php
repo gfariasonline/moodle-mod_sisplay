@@ -25,6 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 use mod_sisplay\local\source\blocklist;
+use mod_sisplay\output\player;
 use mod_sisplay\local\source\parser;
 use mod_sisplay\local\source\source;
 
@@ -81,6 +82,14 @@ class mod_sisplay_mod_form extends moodleform_mod {
         $mform->addElement('advcheckbox', 'blockseek', get_string('blockseek', 'mod_sisplay'));
         $mform->setDefault('blockseek', 0);
         $mform->addHelpButton('blockseek', 'blockseek', 'mod_sisplay');
+
+        $mform->addElement('select', 'playersize', get_string('playersize', 'mod_sisplay'), player::size_options());
+        $mform->setType('playersize', PARAM_TEXT);
+        $mform->setDefault('playersize', '16:9');
+
+        $mform->addElement('advcheckbox', 'showcontrols', get_string('showcontrols', 'mod_sisplay'));
+        $mform->setDefault('showcontrols', 1);
+        $mform->addHelpButton('showcontrols', 'showcontrols', 'mod_sisplay');
 
         $this->standard_grading_coursemodule_elements();
         $this->standard_coursemodule_elements();
