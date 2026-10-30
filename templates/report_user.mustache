@@ -1,0 +1,82 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_sisplay/report_user
+
+    Per-learner viewing detail: the watched-interval map plus a plain summary of the intervals.
+    The map container carries the data a later script needs; the table is the no-script fallback.
+
+    Data attributes required for JS:
+    * data-region="sisplay-map"
+    * data-durationms, data-intervals
+
+    Context variables required for this template:
+    * fullname - the learner name.
+    * durationms - the video duration in milliseconds.
+    * intervalsjson - the intervals as a JSON string for the map.
+    * intervals - list of start/end pairs for the summary table.
+    * hasintervals - whether there is any interval.
+    * backurl, backlabel, maplabel, mapstart, mapend, nointervals - localised strings.
+
+    Example context (json):
+    {
+        "fullname": "John Doe",
+        "durationms": 100000,
+        "intervalsjson": "[{\"start\":0,\"end\":10000}]",
+        "intervals": [{"start": 0, "end": 10000}],
+        "hasintervals": true,
+        "backurl": "https://example.com/mod/sisplay/report.php?id=1",
+        "backlabel": "Back to the list",
+        "maplabel": "Watched intervals",
+        "mapstart": "Start",
+        "mapend": "End",
+        "nointervals": "No progress recorded yet."
+    }
+}}
+<div class="mod_sisplay-report-user">
+    <h3>{{fullname}}</h3>
+
+    <div class="mod_sisplay-map"
+         data-region="sisplay-map"
+         data-durationms="{{durationms}}"
+         data-intervals="{{intervalsjson}}"></div>
+    <p class="mod_sisplay-map-label">{{maplabel}}</p>
+
+    {{^hasintervals}}
+        <p>{{nointervals}}</p>
+    {{/hasintervals}}
+    {{#hasintervals}}
+        <table class="generaltable mod_sisplay-report-intervals">
+            <thead>
+                <tr>
+                    <th scope="col">{{mapstart}}</th>
+                    <th scope="col">{{mapend}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#intervals}}
+                    <tr>
+                        <td>{{start}}</td>
+                        <td>{{end}}</td>
+                    </tr>
+                {{/intervals}}
+            </tbody>
+        </table>
+    {{/hasintervals}}
+
+    <a href="{{backurl}}">{{backlabel}}</a>
+</div>

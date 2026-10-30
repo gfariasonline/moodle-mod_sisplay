@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<libraries>
+  <library>
+    <location>thirdparty/hls/hls.min.js</location>
+    <name>hls.js</name>
+    <description>HLS (m3u8) playback in browsers without native support, loaded on demand for direct m3u8 links.</description>
+    <version>1.7.4</version>
+    <license>Apache-2.0</license>
+    <repository>https://github.com/video-dev/hls.js</repository>
+    <copyrights>
+      <copyright>2017 Dailymotion (http://www.dailymotion.com)</copyright>
+    </copyrights>
+  </library>
+  <library>
+    <location>thirdparty/vimeo-player/player.min.js</location>
+    <name>Vimeo Player SDK</name>
+    <description>Controls the Vimeo embed iframe (events and time) to track watched intervals.</description>
+    <version>2.30.4</version>
+    <license>MIT</license>
+    <repository>https://github.com/vimeo/player.js</repository>
+    <copyrights>
+      <copyright>2016 Vimeo</copyright>
+    </copyrights>
+  </library>
+</libraries>

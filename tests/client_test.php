@@ -1,0 +1,111 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace mod_sisplay;
+
+use advanced_testcase;
+
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/mod/sisplay/lib.php');
+
+/**
+ * Tests for what the server hands to the browser client and the packaged libraries.
+ *
+ * @package    mod_sisplay
+ * @category   test
+ * @copyright  2026 GFARIAS
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     ::sisplay_get_client_options
+ */
+final class client_test extends advanced_testcase {
+    /**
+     * Learners get the source type and the packaged library URLs, and cannot set the duration.
+     */
+    public function test_client_options_for_a_student(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $activity = $this->getDataGenerator()->create_module('sisplay', [
+            'course' => $course->id,
+            'sourcetype' => 'link',
+            'sourceref' => 'https://cdn.example.com/video/index.m3u8',
+            'blockseek' => 1,
+        ]);
+        $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $this->setUser($student);
+
+        $sisplay = $DB->get_record('sisplay', ['id' => $activity->id], '*', MUST_EXIST);
+        $context = \context_module::instance($activity->cmid);
+        $options = sisplay_get_client_options($sisplay, sisplay_get_source($sisplay), $context);
+
+        $this->assertSame('link', $options['sourcetype']);
+        $this->assertTrue($options['ishls']);
+        $this->assertTrue($options['blockseek']);
+        $this->assertFalse($options['canset']);
+        $this->assertStringEndsWith('/mod/sisplay/thirdparty/hls/hls.min.js', $options['libs']['hls']);
+        $this->assertStringEndsWith('/mod/sisplay/thirdparty/vimeo-player/player.min.js', $options['libs']['vimeo']);
+    }
+
+    /**
+     * Teachers may set the duration.
+     */
+    public function test_client_options_let_a_teacher_set_the_duration(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $activity = $this->getDataGenerator()->create_module('sisplay', [
+            'course' => $course->id,
+            'sourcetype' => 'youtube',
+            'sourceref' => 'dQw4w9WgXcQ',
+        ]);
+        $teacher = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $this->setUser($teacher);
+
+        $sisplay = $DB->get_record('sisplay', ['id' => $activity->id], '*', MUST_EXIST);
+        $context = \context_module::instance($activity->cmid);
+        $options = sisplay_get_client_options($sisplay, sisplay_get_source($sisplay), $context);
+
+        $this->assertTrue($options['canset']);
+        $this->assertSame('unknown', $options['durationstate']);
+    }
+
+    /**
+     * Every file under thirdparty/ is declared with a version and a license.
+     */
+    public function test_thirdparty_libs_are_declared(): void {
+        global $CFG;
+        $base = $CFG->dirroot . '/mod/sisplay/';
+        $xml = simplexml_load_file($base . 'thirdpartylibs.xml');
+
+        $declared = [];
+        foreach ($xml->library as $library) {
+            $declared[] = (string) $library->location;
+            $this->assertNotSame('', (string) $library->version);
+            $this->assertNotSame('', (string) $library->license);
+            $this->assertFileExists($base . $library->location);
+        }
+
+        $directory = new \RecursiveDirectoryIterator($base . 'thirdparty', \FilesystemIterator::SKIP_DOTS);
+        foreach (new \RecursiveIteratorIterator($directory) as $file) {
+            if (preg_match('/\.(js|css)$/', $file->getFilename())) {
+                $relative = substr($file->getPathname(), strlen($base));
+                $this->assertContains($relative, $declared);
+            }
+        }
+    }
+}

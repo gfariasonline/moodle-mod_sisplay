@@ -1,0 +1,30 @@
+.mod_sisplay-player {
+    position: relative;
+    width: 100%;
+    max-width: 960px;
+}
+
+.mod_sisplay-player iframe,
+.mod_sisplay-player .mod_sisplay-video {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    background: #000;
+}
+
+.mod_sisplay-map {
+    position: relative;
+    height: 0.5rem;
+    max-width: 960px;
+    margin-top: 0.5rem;
+    border-radius: 0.25rem;
+    background: #dee2e6;
+    overflow: hidden;
+}
+
+.mod_sisplay-map-segment {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: #0f6cbf;
+}
