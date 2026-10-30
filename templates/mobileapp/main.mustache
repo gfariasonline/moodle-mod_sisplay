@@ -1,0 +1,76 @@
+{{=<% %>=}}
+<%!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+%>
+<%!
+    @template mod_sisplay/mobileapp/main
+
+    SIS Play in the Moodle App. The player itself is created by js/mobileapp/player.js: YouTube and Vimeo are
+    created by their SDKs inside the divs below (never core-iframe, which rewrites the provider URLs and breaks
+    the players), HTML5 uses the video element.
+
+    Context variables required for this template:
+    * cmid - the course module id.
+    * courseid - the course id.
+    * intro - the activity description, already formatted.
+    * hasplayer - whether the activity has a usable source.
+    * ratio - the player aspect ratio class suffix, e.g. 16-9.
+
+    Example context (json):
+    {
+        "cmid": 12,
+        "courseid": 2,
+        "intro": "<p>Welcome</p>",
+        "hasplayer": true,
+        "ratio": "16-9"
+    }
+%>
+<div class="mod-sisplay-mobile mod-sisplay-ratio-<%ratio%>" id="mod-sisplay-mobile-<%cmid%>">
+    <core-course-module-description description="<%intro%>" component="mod_sisplay" componentId="<%cmid%>"></core-course-module-description>
+
+    <ion-item *ngIf="loading" lines="none">
+        <ion-spinner slot="start"></ion-spinner>
+        <ion-label>{{ 'core.loading' | translate }}</ion-label>
+    </ion-item>
+
+    <ion-card *ngIf="error" color="danger">
+        <ion-card-content>{{ 'plugin.mod_sisplay.mobileplayererror' | translate }}</ion-card-content>
+    </ion-card>
+
+    <%#hasplayer%>
+    <div *ngIf="options">
+        <video *ngIf="showmedia" id="mod-sisplay-media-<%cmid%>" [src]="options.mediaurl" core-external-content
+               playsinline preload="metadata" [attr.controls]="options.showcontrols ? '' : null"></video>
+
+        <div *ngIf="showyoutube" class="mod-sisplay-frame" id="mod-sisplay-yt-<%cmid%>"></div>
+
+        <div *ngIf="showvimeo" class="mod-sisplay-frame" id="mod-sisplay-vimeo-<%cmid%>"></div>
+
+        <ion-item *ngIf="showembed" lines="none">
+            <ion-label class="ion-text-wrap">{{ 'plugin.mod_sisplay.mobileembednote' | translate }}</ion-label>
+        </ion-item>
+
+        <div *ngIf="showmap" class="mod-sisplay-map" role="img" [attr.aria-label]="'plugin.mod_sisplay.watchedmap' | translate">
+            <span *ngFor="let segment of segments" class="mod-sisplay-map-segment"
+                  [style.left.%]="segment.left" [style.width.%]="segment.width"></span>
+        </div>
+    </div>
+    <%/hasplayer%>
+
+    <!-- Records the view and the "viewed" completion when the page loads. -->
+    <span core-site-plugins-call-ws-on-load name="mod_sisplay_view_sisplay" [params]="{cmid: <%cmid%>}"
+          [preSets]="{getFromCache: 0, saveToCache: 0}"></span>
+</div>

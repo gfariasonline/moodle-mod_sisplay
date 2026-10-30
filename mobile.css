@@ -1,0 +1,38 @@
+.mod-sisplay-mobile .mod-sisplay-frame,
+.mod-sisplay-mobile video {
+    width: 100%;
+    height: auto;
+    background: #000;
+    aspect-ratio: 16 / 9;
+}
+
+.mod-sisplay-mobile.mod-sisplay-ratio-4-3 .mod-sisplay-frame,
+.mod-sisplay-mobile.mod-sisplay-ratio-4-3 video {
+    aspect-ratio: 4 / 3;
+}
+
+.mod-sisplay-mobile.mod-sisplay-ratio-21-9 .mod-sisplay-frame,
+.mod-sisplay-mobile.mod-sisplay-ratio-21-9 video {
+    aspect-ratio: 21 / 9;
+}
+
+.mod-sisplay-mobile.mod-sisplay-ratio-1-1 .mod-sisplay-frame,
+.mod-sisplay-mobile.mod-sisplay-ratio-1-1 video {
+    aspect-ratio: 1 / 1;
+}
+
+.mod-sisplay-map {
+    position: relative;
+    height: 8px;
+    margin: 8px 16px;
+    border-radius: 4px;
+    background: #dee2e6;
+    overflow: hidden;
+}
+
+.mod-sisplay-map-segment {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: #0f6cbf;
+}
