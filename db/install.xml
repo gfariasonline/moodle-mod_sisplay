@@ -13,7 +13,7 @@
         <FIELD NAME="introformat" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="sourcetype" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="youtube" SEQUENCE="false" COMMENT="youtube, vimeo, upload, link or embed"/>
         <FIELD NAME="sourceref" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Video id or URL; empty for uploaded files"/>
-        <FIELD NAME="sourcehash" TYPE="char" LENGTH="64" NOTNULL="true" DEFAULT="" SEQUENCE="false" COMMENT="Vimeo privacy hash for unlisted videos"/>
+        <FIELD NAME="sourcehash" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false" COMMENT="Vimeo privacy hash for unlisted videos"/>
         <FIELD NAME="durationms" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Video duration in milliseconds"/>
         <FIELD NAME="durationstate" TYPE="char" LENGTH="12" NOTNULL="true" DEFAULT="unknown" SEQUENCE="false" COMMENT="unknown, provisional or verified"/>
         <FIELD NAME="completionpercent" TYPE="int" LENGTH="3" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Percentage of the video to watch for completion; 0 disables the rule"/>
