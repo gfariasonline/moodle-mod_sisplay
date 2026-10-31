@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 (alpha)
+
+- Moodle App support: course module handler, app template and tracking script (see README).
+- The activity form detects the video duration (YouTube, Vimeo, direct links) and saves it, so a teacher no longer has to open the activity first.
+- Fix: changing the video of an activity no longer keeps the duration of the previous video.
+- Fix: the app script accepts options that the app already parsed.
+
 ## 0.1.1 (alpha)
 
 - Fix: setting the duration (teacher's first visit) now also updates the completion state of learners who had already watched enough.

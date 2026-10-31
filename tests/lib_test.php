@@ -144,6 +144,150 @@ final class lib_test extends advanced_testcase {
     }
 
     /**
+     * Changing the video drops the duration of the old one: the new video has to be measured again.
+     */
+    public function test_update_with_a_new_video_resets_the_duration(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $instance = $this->getDataGenerator()->create_module('sisplay', [
+            'course' => $course->id,
+            'durationms' => 90000,
+            'durationstate' => 'verified',
+        ]);
+
+        $update = (object) [
+            'instance' => $instance->id,
+            'name' => 'Other video',
+            'intro' => '',
+            'introformat' => FORMAT_HTML,
+            'sourcetype' => 'vimeo',
+            'sourceref' => '76979871',
+            'durationms' => 90000,
+            'durationmeasured' => 0,
+        ];
+        $this->assertTrue(sisplay_update_instance($update));
+
+        $record = $DB->get_record('sisplay', ['id' => $instance->id], '*', MUST_EXIST);
+        $this->assertEquals(0, $record->durationms);
+        $this->assertSame('unknown', $record->durationstate);
+    }
+
+    /**
+     * A duration measured by the form preview for the new video is stored as verified.
+     */
+    public function test_update_with_a_new_video_stores_the_measured_duration(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $instance = $this->getDataGenerator()->create_module('sisplay', [
+            'course' => $course->id,
+            'durationms' => 90000,
+            'durationstate' => 'verified',
+        ]);
+
+        $update = (object) [
+            'instance' => $instance->id,
+            'name' => 'Other video',
+            'intro' => '',
+            'introformat' => FORMAT_HTML,
+            'sourcetype' => 'vimeo',
+            'sourceref' => '76979871',
+            'durationms' => 62000,
+            'durationmeasured' => 1,
+        ];
+        $this->assertTrue(sisplay_update_instance($update));
+
+        $record = $DB->get_record('sisplay', ['id' => $instance->id], '*', MUST_EXIST);
+        $this->assertEquals(62000, $record->durationms);
+        $this->assertSame('verified', $record->durationstate);
+    }
+
+    /**
+     * Without a new video, a stale duration from the form never overwrites a verified one.
+     */
+    public function test_update_with_the_same_video_ignores_a_submitted_duration(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $instance = $this->getDataGenerator()->create_module('sisplay', [
+            'course' => $course->id,
+            'durationms' => 90000,
+            'durationstate' => 'verified',
+        ]);
+
+        $update = (object) [
+            'instance' => $instance->id,
+            'name' => 'Same video',
+            'intro' => '',
+            'introformat' => FORMAT_HTML,
+            'sourcetype' => 'youtube',
+            'sourceref' => 'dQw4w9WgXcQ',
+            'durationms' => 5000,
+            'durationmeasured' => 1,
+        ];
+        $this->assertTrue(sisplay_update_instance($update));
+
+        $this->assertEquals(90000, $DB->get_field('sisplay', 'durationms', ['id' => $instance->id]));
+    }
+
+    /**
+     * A measured duration is accepted when the stored one is not verified yet, and only inside the allowed range.
+     */
+    public function test_update_takes_a_measured_duration_when_none_is_verified_and_rejects_out_of_range(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $instance = $this->getDataGenerator()->create_module('sisplay', [
+            'course' => $course->id,
+            'durationms' => 0,
+            'durationstate' => 'unknown',
+        ]);
+        $base = [
+            'instance' => $instance->id,
+            'name' => 'Same video',
+            'intro' => '',
+            'introformat' => FORMAT_HTML,
+            'sourcetype' => 'youtube',
+            'sourceref' => 'dQw4w9WgXcQ',
+            'durationmeasured' => 1,
+        ];
+
+        sisplay_update_instance((object) ($base + ['durationms' => 86400001]));
+        $this->assertSame('unknown', $DB->get_field('sisplay', 'durationstate', ['id' => $instance->id]));
+
+        sisplay_update_instance((object) ($base + ['durationms' => 214000]));
+        $record = $DB->get_record('sisplay', ['id' => $instance->id], '*', MUST_EXIST);
+        $this->assertEquals(214000, $record->durationms);
+        $this->assertSame('verified', $record->durationstate);
+    }
+
+    /**
+     * A new activity takes the duration measured by the form preview.
+     */
+    public function test_add_instance_takes_the_measured_duration(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+
+        $data = (object) [
+            'course' => $course->id,
+            'name' => 'Measured',
+            'intro' => '',
+            'introformat' => FORMAT_HTML,
+            'sourcetype' => 'youtube',
+            'sourceref' => 'dQw4w9WgXcQ',
+            'durationms' => 214000,
+            'durationmeasured' => 1,
+        ];
+        $id = sisplay_add_instance($data);
+
+        $record = $DB->get_record('sisplay', ['id' => $id], '*', MUST_EXIST);
+        $this->assertEquals(214000, $record->durationms);
+        $this->assertSame('verified', $record->durationstate);
+    }
+
+    /**
      * Updating an instance keeps the stored duration, which the form does not submit.
      */
     public function test_update_instance_keeps_duration_fields(): void {
@@ -161,14 +305,13 @@ final class lib_test extends advanced_testcase {
             'name' => 'Renamed',
             'intro' => '',
             'introformat' => FORMAT_HTML,
-            'sourcetype' => 'vimeo',
-            'sourceref' => '76979871',
+            'sourcetype' => 'youtube',
+            'sourceref' => 'dQw4w9WgXcQ',
         ];
         $this->assertTrue(sisplay_update_instance($update));
 
         $record = $DB->get_record('sisplay', ['id' => $instance->id], '*', MUST_EXIST);
         $this->assertSame('Renamed', $record->name);
-        $this->assertSame('vimeo', $record->sourcetype);
         $this->assertEquals(90000, $record->durationms);
         $this->assertSame('verified', $record->durationstate);
     }

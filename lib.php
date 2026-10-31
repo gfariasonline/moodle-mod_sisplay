@@ -218,6 +218,58 @@ function sisplay_get_source(stdClass $sisplay): ?\mod_sisplay\local\source\sourc
 }
 
 /**
+ * Decides the stored duration of an activity from what the form preview measured.
+ *
+ * A measured duration (the form sets durationmeasured and durationms) is taken for a new activity, for a new
+ * video, or when the stored duration is not verified yet; it must be inside the allowed range. A new video
+ * without a measurement starts with an unknown duration, never with the one of the previous video.
+ *
+ * @param stdClass $data The submitted data.
+ * @param stdClass|null $old The stored record, or null for a new activity.
+ * @param bool $sourcechanged Whether the video is not the one stored.
+ * @return array{0: int, 1: string} The duration in milliseconds and its state.
+ */
+function sisplay_resolve_form_duration(stdClass $data, ?stdClass $old, bool $sourcechanged): array {
+    $ms = isset($data->durationms) ? (int) $data->durationms : 0;
+    $measured = !empty($data->durationmeasured) && $ms >= 1 && $ms <= 86400000;
+
+    if ($measured && (!$old || $sourcechanged || $old->durationstate !== \mod_sisplay\local\duration::VERIFIED)) {
+        return [$ms, \mod_sisplay\local\duration::VERIFIED];
+    }
+    if (!$old || $sourcechanged) {
+        return [0, \mod_sisplay\local\duration::UNKNOWN];
+    }
+
+    return [(int) $old->durationms, (string) $old->durationstate];
+}
+
+/**
+ * Stores a verified duration, recomputes every learner's percentage and refreshes completion and grade.
+ *
+ * @param stdClass $sisplay The activity record.
+ * @param int $durationms The verified duration in milliseconds.
+ */
+function sisplay_apply_verified_duration(stdClass $sisplay, int $durationms): void {
+    global $DB;
+
+    $DB->update_record('sisplay', (object) [
+        'id' => $sisplay->id,
+        'durationms' => $durationms,
+        'durationstate' => \mod_sisplay\local\duration::VERIFIED,
+        'timemodified' => time(),
+    ]);
+    $sisplay->durationms = $durationms;
+    $sisplay->durationstate = \mod_sisplay\local\duration::VERIFIED;
+    \mod_sisplay\local\tracking\progress_service::recompute_percent($sisplay);
+
+    // Learners who watched while the duration was unknown may now meet the completion rule and have a grade.
+    $userids = $DB->get_fieldset_select('sisplay_progress', 'userid', 'sisplayid = :id', ['id' => $sisplay->id]);
+    foreach ($userids as $userid) {
+        sisplay_update_completion_and_grade($sisplay, (int) $userid);
+    }
+}
+
+/**
  * Adds a new instance of the module.
  *
  * @param stdClass $data Activity data from the form.
@@ -228,6 +280,10 @@ function sisplay_add_instance(stdClass $data, ?mod_sisplay_mod_form $mform = nul
     global $DB;
 
     sisplay_apply_defaults($data);
+    if (property_exists($data, 'durationmeasured')) {
+        // Submitted by the form: its duration only counts when the preview measured it.
+        [$data->durationms, $data->durationstate] = sisplay_resolve_form_duration($data, null, true);
+    }
     $data->timecreated = time();
     $data->timemodified = $data->timecreated;
 
@@ -257,12 +313,43 @@ function sisplay_update_instance(stdClass $data, ?mod_sisplay_mod_form $mform = 
     $data->id = $data->instance;
     $data->timemodified = time();
 
+    // From the form (or without a duration), the duration is decided once the video is known, so keep it out of
+    // the update itself. A caller that passes a duration without the form's flag is trusted as before.
+    $trusted = isset($data->durationms) && !property_exists($data, 'durationmeasured');
+    $submitted = (object) [
+        'durationms' => $data->durationms ?? 0,
+        'durationmeasured' => $data->durationmeasured ?? 0,
+    ];
+    if (!$trusted) {
+        unset($data->durationms, $data->durationstate);
+    }
+    unset($data->durationmeasured);
+
     $result = $DB->update_record('sisplay', $data);
     sisplay_save_content_files($data);
     sisplay_sync_source_hash($data);
 
-    if ($result && $old && sisplay_source_changed($old, $data)) {
-        \mod_sisplay\local\tracking\progress_service::reset_instance((int) $data->instance);
+    if ($result && $old) {
+        $changed = sisplay_source_changed($old, $data);
+        if ($changed) {
+            \mod_sisplay\local\tracking\progress_service::reset_instance((int) $data->instance);
+        }
+
+        if ($trusted) {
+            return $result;
+        }
+
+        [$durationms, $state] = sisplay_resolve_form_duration($submitted, $old, $changed);
+        if ($state === \mod_sisplay\local\duration::VERIFIED && $durationms !== (int) $old->durationms) {
+            $record = $DB->get_record('sisplay', ['id' => $data->instance], '*', MUST_EXIST);
+            sisplay_apply_verified_duration($record, $durationms);
+        } else if ($state !== (string) $old->durationstate || $durationms !== (int) $old->durationms) {
+            $DB->update_record('sisplay', (object) [
+                'id' => $data->instance,
+                'durationms' => $durationms,
+                'durationstate' => $state,
+            ]);
+        }
     }
 
     return $result;

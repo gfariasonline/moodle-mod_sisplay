@@ -47,6 +47,8 @@ class mod_sisplay_mod_form extends moodleform_mod {
      * Defines the form.
      */
     public function definition() {
+        global $PAGE;
+
         $mform = $this->_form;
 
         $mform->addElement('header', 'general', get_string('general', 'form'));
@@ -78,6 +80,22 @@ class mod_sisplay_mod_form extends moodleform_mod {
             'accepted_types' => ['video', 'audio'],
         ]);
         $mform->hideIf('files', 'sourcetype', 'neq', 'upload');
+
+        // The browser measures the duration of the video here so the teacher need not open the activity first.
+        $mform->addElement('hidden', 'durationms', 0);
+        $mform->setType('durationms', PARAM_INT);
+        $mform->addElement('hidden', 'durationmeasured', 0);
+        $mform->setType('durationmeasured', PARAM_INT);
+        $mform->addElement(
+            'static',
+            'durationpreview',
+            get_string('durationpreview', 'mod_sisplay'),
+            \html_writer::span('', '', ['data-region' => 'sisplay-duration-status', 'aria-live' => 'polite'])
+        );
+        $PAGE->requires->js_call_amd('mod_sisplay/preview_duration', 'init', [[
+            'hls' => (new \moodle_url('/mod/sisplay/thirdparty/hls/hls.min.js'))->out(false),
+            'vimeo' => (new \moodle_url('/mod/sisplay/thirdparty/vimeo-player/player.min.js'))->out(false),
+        ]]);
 
         $mform->addElement('advcheckbox', 'blockseek', get_string('blockseek', 'mod_sisplay'));
         $mform->setDefault('blockseek', 0);

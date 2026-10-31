@@ -23,7 +23,6 @@ use core_external\external_single_structure;
 use core_external\external_value;
 use invalid_parameter_exception;
 use mod_sisplay\local\duration;
-use mod_sisplay\local\tracking\progress_service;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -82,22 +81,7 @@ class set_duration extends external_api {
         }
 
         $sisplay = $DB->get_record('sisplay', ['id' => $cm->instance], '*', MUST_EXIST);
-        $DB->update_record('sisplay', (object) [
-            'id' => $sisplay->id,
-            'durationms' => $durationms,
-            'durationstate' => duration::VERIFIED,
-            'timemodified' => time(),
-        ]);
-
-        $sisplay->durationms = $durationms;
-        $sisplay->durationstate = duration::VERIFIED;
-        progress_service::recompute_percent($sisplay);
-
-        // Learners who watched while the duration was unknown may now meet the completion rule and have a grade.
-        $userids = $DB->get_fieldset_select('sisplay_progress', 'userid', 'sisplayid = :id', ['id' => $sisplay->id]);
-        foreach ($userids as $userid) {
-            sisplay_update_completion_and_grade($sisplay, (int) $userid);
-        }
+        sisplay_apply_verified_duration($sisplay, $durationms);
 
         return [
             'durationms' => $durationms,
