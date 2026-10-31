@@ -16,10 +16,16 @@ var YT_API_URL = 'https://www.youtube.com/iframe_api';
 
 var other = this.CONTENT_OTHERDATA || {};
 var options = null;
-try {
-    options = JSON.parse(other.options || 'null');
-} catch (e) {
-    options = null;
+// The app may hand the JSON string over as is or already parsed, depending on its version.
+if (other.options && typeof other.options === 'object') {
+    options = other.options;
+} else {
+    try {
+        options = JSON.parse(other.options || 'null');
+    } catch (e) {
+        console.warn('[sisplay] options could not be parsed', e);
+        options = null;
+    }
 }
 var cmid = options ? options.cmid : 0;
 
