@@ -33,6 +33,68 @@ const DEBOUNCE = 700;
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 
 /**
+ * Reads a YouTube id, or an address that carries one.
+ *
+ * @param {string} value The typed value.
+ * @returns {Object|null}
+ */
+const parseYouTube = (value) => {
+    if (YOUTUBE_ID.test(value)) {
+        return {kind: 'youtube', id: value};
+    }
+    try {
+        const url = new URL(value);
+        const parts = url.pathname.split('/');
+        let id = '';
+        if (url.hostname === 'youtu.be') {
+            id = parts[1] || '';
+        } else if (/(^|\.)youtube(-nocookie)?\.com$/.test(url.hostname)) {
+            id = url.searchParams.get('v') || (['embed', 'shorts', 'live', 'v'].includes(parts[1]) ? parts[2] || '' : '');
+        }
+        return YOUTUBE_ID.test(id) ? {kind: 'youtube', id} : null;
+    } catch (e) {
+        return null;
+    }
+};
+
+/**
+ * Reads a Vimeo id, or an address that carries one (and the unlisted hash, when present).
+ *
+ * @param {string} value The typed value.
+ * @returns {Object|null}
+ */
+const parseVimeo = (value) => {
+    if (/^\d+$/.test(value)) {
+        return {kind: 'vimeo', id: value, hash: ''};
+    }
+    try {
+        const url = new URL(value);
+        const match = url.pathname.match(/\/(\d+)(?:\/([0-9a-f]+))?/i);
+        if (!/(^|\.)vimeo\.com$/.test(url.hostname) || !match) {
+            return null;
+        }
+        return {kind: 'vimeo', id: match[1], hash: match[2] || url.searchParams.get('h') || ''};
+    } catch (e) {
+        return null;
+    }
+};
+
+/**
+ * Reads a direct https link to a media file.
+ *
+ * @param {string} value The typed value.
+ * @returns {Object|null}
+ */
+const parseLink = (value) => {
+    try {
+        const url = new URL(value);
+        return url.protocol === 'https:' ? {kind: 'media', url: url.href, hls: /\.m3u8$/i.test(url.pathname)} : null;
+    } catch (e) {
+        return null;
+    }
+};
+
+/**
  * Reads what the teacher typed into something the matching player can load; null when it is not measurable.
  *
  * @param {string} type The source type.
@@ -41,64 +103,9 @@ const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
  */
 export const parseSource = (type, raw) => {
     const value = raw.trim();
-    if (value === '') {
-        return null;
-    }
+    const parsers = {youtube: parseYouTube, vimeo: parseVimeo, link: parseLink};
 
-    if (type === 'youtube') {
-        if (YOUTUBE_ID.test(value)) {
-            return {kind: 'youtube', id: value};
-        }
-        try {
-            const url = new URL(value);
-            let id = '';
-            if (url.hostname === 'youtu.be') {
-                id = url.pathname.split('/')[1] || '';
-            } else if (/(^|\.)youtube(-nocookie)?\.com$/.test(url.hostname)) {
-                id = url.searchParams.get('v') || '';
-                const parts = url.pathname.split('/');
-                if (!id && ['embed', 'shorts', 'live', 'v'].includes(parts[1])) {
-                    id = parts[2] || '';
-                }
-            }
-            return YOUTUBE_ID.test(id) ? {kind: 'youtube', id} : null;
-        } catch (e) {
-            return null;
-        }
-    }
-
-    if (type === 'vimeo') {
-        if (/^\d+$/.test(value)) {
-            return {kind: 'vimeo', id: value, hash: ''};
-        }
-        try {
-            const url = new URL(value);
-            if (!/(^|\.)vimeo\.com$/.test(url.hostname)) {
-                return null;
-            }
-            const match = url.pathname.match(/\/(\d+)(?:\/([0-9a-f]+))?/i);
-            if (!match) {
-                return null;
-            }
-            return {kind: 'vimeo', id: match[1], hash: match[2] || url.searchParams.get('h') || ''};
-        } catch (e) {
-            return null;
-        }
-    }
-
-    if (type === 'link') {
-        try {
-            const url = new URL(value);
-            if (url.protocol !== 'https:') {
-                return null;
-            }
-            return {kind: 'media', url: url.href, hls: /\.m3u8$/i.test(url.pathname)};
-        } catch (e) {
-            return null;
-        }
-    }
-
-    return null;
+    return value !== '' && parsers[type] ? parsers[type](value) : null;
 };
 
 /**
