@@ -57,4 +57,25 @@ $functions = [
         'capabilities' => 'mod/sisplay:view',
         'services' => [MOODLE_OFFICIAL_MOBILE_SERVICE],
     ],
+    'mod_sisplay_get_report_summary' => [
+        'classname' => 'mod_sisplay\external\get_report_summary',
+        'description' => 'Return the summary figures of the viewing report of a SIS Play activity.',
+        'type' => 'read',
+        'ajax' => true,
+        'capabilities' => 'mod/sisplay:viewreports',
+    ],
+    'mod_sisplay_get_report_learners' => [
+        'classname' => 'mod_sisplay\external\get_report_learners',
+        'description' => 'Return one page of the learners of the viewing report of a SIS Play activity.',
+        'type' => 'read',
+        'ajax' => true,
+        'capabilities' => 'mod/sisplay:viewreports',
+    ],
+    'mod_sisplay_get_report_retention' => [
+        'classname' => 'mod_sisplay\external\get_report_retention',
+        'description' => 'Return the retention curve of the viewing report of a SIS Play activity.',
+        'type' => 'read',
+        'ajax' => true,
+        'capabilities' => 'mod/sisplay:viewreports',
+    ],
 ];

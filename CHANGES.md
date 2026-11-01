@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 (alpha)
+
+- The viewing report is now a "Reports" tab of the activity: summary cards (learners who opened the video, completed, average watched, total watched time), two core charts (retention: how many learners watched each part of the video; learners by status) and the table by learner.
+- New status filter (not started, in progress, completed) next to the group filter; the CSV export follows both filters. Without completion tracking the completed column, card and filter are hidden.
+- Web service: `mod_sisplay_get_report_summary`, `mod_sisplay_get_report_learners` and `mod_sisplay_get_report_retention`, for any external service (they need `mod/sisplay:viewreports` and respect separate groups).
+- Brazilian Portuguese translation (`lang/pt_br`).
+- Fix: learners without a group were shown to a teacher restricted to groups who belongs to none, the learner detail page ignored groups and suspended enrolments, and learners who completed by grade were not counted as completed.
+- Fix: the report table class could not be loaded on Moodle 4.5 (method name clash with the core table).
+
 ## 0.4.0 (alpha)
 
 - Migration from SuperVideo, per course: new "SIS Play migration" screen (capabilities `mod/sisplay:migrate` and `moodle/course:manageactivities`), review and report, queued per-learner conversion of progress, completion and grades.

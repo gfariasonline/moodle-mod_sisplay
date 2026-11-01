@@ -36,6 +36,29 @@ require_once($CFG->dirroot . '/mod/sisplay/lib.php');
  */
 final class lib_test extends advanced_testcase {
     /**
+     * The reports tab is offered only to who can view the reports, even when the activity is hidden.
+     */
+    public function test_report_tab_visible_only_with_viewreports(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $activity = $this->getDataGenerator()->create_module('sisplay', ['course' => $course->id, 'visible' => 0]);
+        $cm = get_fast_modinfo($course)->get_cm($activity->cmid);
+        // The page is set up before enrolling: the welcome e-mail would otherwise lock the theme.
+        $PAGE->set_url('/mod/sisplay/view.php', ['id' => $cm->id]);
+        $PAGE->set_cm($cm, $course);
+        $teacher = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
+
+        foreach ([[$teacher, true], [$student, false]] as [$user, $expected]) {
+            $this->setUser($user);
+            $node = new \navigation_node(['text' => 'Settings', 'type' => \navigation_node::TYPE_CONTAINER]);
+            sisplay_extend_settings_navigation($PAGE->settingsnav, $node);
+            $this->assertSame($expected, (bool) $node->get('mod_sisplay_report'));
+        }
+    }
+
+    /**
      * Adding an instance creates the activity row and its course module.
      */
     public function test_add_instance_creates_row_and_course_module(): void {

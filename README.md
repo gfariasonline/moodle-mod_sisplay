@@ -1,20 +1,82 @@
 # SIS Play (mod_sisplay)
 
-A Moodle video activity that records how much of the video each learner actually watched, and can complete the activity and grade it from that.
+**SIS Play** is a Moodle activity module that embeds a video and records how much of it each learner actually watched. A teacher can require a minimum percentage of the video for completion and for a grade, and can follow every learner in a report tab, also available through web services.
 
-## Description
+## Key Features
 
-Learners watch a video from YouTube, Vimeo, an uploaded file, a direct mp4/m3u8 link, or a generic embed. While they watch, the browser reports the intervals played; the server merges them, so skipping ahead or replaying does not inflate progress. A teacher sets the percentage required for completion and can read a per-learner report.
+*   **Flexible video sources**: YouTube, Vimeo, an uploaded file, a direct mp4 or m3u8 (HLS) link, or a generic embed (shown only, not tracked).
+*   **Watched map**: the browser reports the intervals that were played; the server merges them, so skipping ahead or replaying does not inflate progress. The learner sees a bar with the parts already watched.
+*   **Resume playback**: the player returns to the point where the learner stopped.
+*   **Completion by percentage**: set the percentage of the video required for the activity to be completed (0 disables the rule).
+*   **Grade**: optionally grade the activity from the watched percentage; the grade goes to the gradebook.
+*   **Playback control**: optionally block skipping ahead of the watched point and hide the player controls; choose the player size (16:9, 4:3, 21:9, 1:1).
+*   **Reports tab**: summary cards, a retention chart, the learners by status and a table by learner, with filters, CSV download and the watched map of each learner.
+*   **Web service**: the report data through three read-only functions (see below).
+*   **Moodle app**: the activity opens and tracks progress in the official Moodle app.
+*   **Migration from SuperVideo**: converts SuperVideo activities and learner progress, with undo.
+*   **Languages**: English and Brazilian Portuguese.
 
-What the server verifies: intervals are merged per learner, credit per report is limited by the time elapsed since the previous one (times `maxspeedfactor`, default 2.5), repeated batches are ignored, and one row exists per learner and activity.
+## How to Use It
 
-What the plugin does **not** promise:
+### 1. Adding the activity
+
+1. In your course, turn on **Edit mode**, click **Add an activity or resource** and choose **SIS Play**.
+2. Enter a name and, in **Video source**, choose YouTube, Vimeo, an uploaded file, a direct link (mp4 or m3u8) or a generic embed, then enter the link or upload the file. When the video is a YouTube, Vimeo or direct link, the form detects its duration ("Detected: m:ss"); otherwise the duration is measured the first time a teacher opens the activity. Until it is known the percentage is zero and nothing completes.
+3. Optionally choose **Player size**, tick **Prevent skipping ahead** and decide whether to **Show player controls**.
+
+### 2. Setting up completion and grade
+
+1. In **Activity completion**, set **Completion tracking** to *Show activity as complete when conditions are met*, tick **Require watched percentage** and enter the **Required percentage watched** (for example `80`; 0 sets no requirement).
+2. To grade the activity, set the maximum grade in the **Grade** section. The grade follows the watched percentage and goes to the gradebook.
+3. Save. The activity completes for each learner when the percentage is reached.
+
+### 3. Accessing the reports
+
+As a user with the capability `mod/sisplay:viewreports` (teachers and managers by default), open the activity and click **Reports** in its tabs. See [Reports](#reports).
+
+## What the plugin verifies, and what it does not
+
+The server merges the intervals per learner, limits the credit of each report by the time elapsed since the previous one (times `maxspeedfactor`, default 2.5), ignores repeated batches and keeps one row per learner and activity.
+
+It does **not** promise:
 
 - It cannot prove a person was paying attention, or stop a determined user who plays the video without watching it. Progress is plausible, not proven.
 - "Block skipping ahead" works in the player interface only; the server does not enforce it.
 - Generic embeds are displayed only and are not tracked.
-- The duration is measured by a player in the teacher's browser: in the activity form when the video is a YouTube, Vimeo or direct link (shown as "Detected: m:ss"), otherwise the first time a teacher opens the activity. Until it is known the percentage is zero and nothing completes; once it is set, learners' percentages, completion and grades are recomputed.
 - Moodle app: see the section below. YouTube playback inside the iOS app was not verified (YouTube may refuse some embeds there); iOS was not tested at all.
+
+## Reports
+
+Users with `mod/sisplay:viewreports` see a **Reports** tab in the activity:
+
+- **Summary cards**: learners who opened the video, who completed it, the average watched percentage and the total watched time.
+- **Retention chart**: the share of the learners that watched each part of the video, calculated from the watched intervals (a part counts for a learner when at least half of it was watched). It needs the video duration.
+- **Status chart**: the learners that have not started, are in progress or completed.
+- **Table by learner**: watched percentage, watched time, last position, completion, origin and last report. Click a learner to see the map of the watched intervals.
+- **Filters and export**: filter by group (respecting separate groups) and by status (not started, in progress, completed) and download the result as CSV. The cards and charts follow the group filter; the table and the CSV follow both filters.
+
+Only active enrolments that can view the activity are counted (so teachers who can view it are counted too). If the activity has no completion tracking, the completed column, card and filter are not shown. A learner counts as completed when Moodle marks the activity as complete, including by passing grade.
+
+## Web service
+
+The report data is available through three read-only functions, for any external service you create under *Site administration > Server > Web services > External services* (add the functions to the service and create a token for a user). They are not part of the Moodle app service. The caller needs `mod/sisplay:viewreports` in the activity, and the same rules of the Reports tab apply: active enrolments only, and separate groups are respected, so a teacher restricted to their groups gets nothing for another group.
+
+| Function | Parameters | Returns |
+|---|---|---|
+| `mod_sisplay_get_report_summary` | `cmid`, `groupid` (0 = all) | `enrolled`, `opened`, `completionenabled`, `completed`, `completedpercent`, `averagepercent`, `watchedms` |
+| `mod_sisplay_get_report_learners` | `cmid`, `groupid`, `status` (`all`, `notstarted`, `inprogress`, `completed`), `page`, `perpage` (1 to 100, default 20) | `learners[]` (`userid`, `fullname`, `percent`, `watchedms`, `lastpositionms`, `completed`, `origin`, `lastbeat`, `status`), `total`, `page`, `perpage`, `completionenabled` |
+| `mod_sisplay_get_report_retention` | `cmid`, `groupid` | `durationms`, `buckets`, `learners`, `values[]` (the learners that watched each part; empty when the duration is unknown) |
+
+Notes: `cmid` is the course module id of the SIS Play activity; `watchedms` and `lastpositionms` are in milliseconds and `lastbeat` is a Unix time in seconds (0 if none). `completed` is returned only when the activity has completion tracking, and the `completed` status filter is rejected otherwise. Example (REST):
+
+```
+https://your-moodle/webservice/rest/server.php?wstoken=TOKEN&moodlewsrestformat=json
+    &wsfunction=mod_sisplay_get_report_learners&cmid=123&status=inprogress&page=0&perpage=50
+```
+
+## Global settings
+
+Administrators find the settings under *Site administration > Plugins > Activity modules > SIS Play*: the speed factor (the maximum seconds of video credited per second elapsed between two reports) and the domain blocklist for embeds. Teachers choose the player options, the required percentage and the grade in each activity.
 
 ## Moodle app
 
@@ -31,7 +93,7 @@ Moodle 4.5 or later (tested up to 5.3), PHP as required by that Moodle version.
 
 ## Installation
 
-Copy the plugin to `mod/sisplay` (or `public/mod/sisplay` on Moodle 5.1+), then visit *Site administration > Notifications*. Settings are under *Site administration > Plugins > Activity modules > SIS Play* (speed factor and domain blocklist).
+Copy the plugin to `mod/sisplay` (or `public/mod/sisplay` on Moodle 5.1+), then visit *Site administration > Notifications*. To use the web service, enable web services and create an external service with the functions above.
 
 ## Third-party libraries
 

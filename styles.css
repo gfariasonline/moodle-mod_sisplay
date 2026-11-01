@@ -44,3 +44,19 @@
     bottom: 0;
     background: #0f6cbf;
 }
+
+/* Report charts: the core sizes a chart by the window width; keep it inside its card instead. */
+.mod_sisplay-report-retention .chart-area .chart-image,
+.mod_sisplay-report-status .chart-area .chart-image {
+    position: relative;
+    width: 100%;
+    margin: 0 auto;
+}
+
+.mod_sisplay-report-retention .chart-area .chart-image {
+    height: 280px;
+}
+
+.mod_sisplay-report-status .chart-area .chart-image {
+    height: 240px;
+}

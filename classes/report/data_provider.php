@@ -36,6 +36,9 @@ require_once($CFG->libdir . '/grouplib.php');
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class data_provider {
+    /** @var string[] The learner statuses a report can be filtered by. */
+    public const STATUSES = ['all', 'notstarted', 'inprogress', 'completed'];
+
     /** @var int A group id that matches nobody, used to hide everything. */
     private const NO_GROUPS = -1;
 
@@ -46,14 +49,25 @@ class data_provider {
      * @param int $groupid The selected group, or 0 for all the caller may see.
      * @param int $page The zero-based page number.
      * @param int $perpage The number of rows per page.
+     * @param string $status One of self::STATUSES; the filter is applied before counting and paging.
      * @return array{rows: array, total: int}
+     * @throws \invalid_parameter_exception When the status is unknown or "completed" without completion.
      */
-    public static function get_page(cm_info $cm, int $groupid, int $page, int $perpage): array {
+    public static function get_page(cm_info $cm, int $groupid, int $page, int $perpage, string $status = 'all'): array {
         $context = context_module::instance($cm->id);
         require_capability('mod/sisplay:viewreports', $context);
 
+        $completionenabled = self::completion_enabled($cm);
+        if (!in_array($status, self::STATUSES, true) || ($status === 'completed' && !$completionenabled)) {
+            throw new \invalid_parameter_exception('Invalid status: ' . $status);
+        }
+
         $course = get_course($cm->course);
         $groupids = self::effective_groupids($cm, $course, $context, $groupid);
+        if ($groupids === [self::NO_GROUPS]) {
+            // Core reads -1 as "learners without a group", so "nobody" must be answered here.
+            return ['rows' => [], 'total' => 0];
+        }
 
         $perpage = $perpage > 0 ? $perpage : 100;
         $page = max(0, $page);
@@ -61,22 +75,83 @@ class data_provider {
         $userfields = 'u.id, u.firstname, u.lastname, u.firstnamephonetic, u.lastnamephonetic, '
             . 'u.middlename, u.alternatename, u.imagealt';
 
-        $total = count_enrolled_users($context, 'mod/sisplay:view', $groupids, true);
-        $users = get_enrolled_users(
-            $context,
-            'mod/sisplay:view',
-            $groupids,
-            $userfields,
-            $orderby,
-            $page * $perpage,
-            $perpage,
-            true
-        );
+        if ($status === 'all') {
+            $total = count_enrolled_users($context, 'mod/sisplay:view', $groupids, true);
+            $users = get_enrolled_users(
+                $context,
+                'mod/sisplay:view',
+                $groupids,
+                $userfields,
+                $orderby,
+                $page * $perpage,
+                $perpage,
+                true
+            );
+
+            return [
+                'rows' => self::build_rows($cm, $users, $completionenabled),
+                'total' => (int) $total,
+            ];
+        }
+
+        $users = get_enrolled_users($context, 'mod/sisplay:view', $groupids, $userfields, $orderby, 0, 0, true);
+        $rows = array_values(array_filter(
+            self::build_rows($cm, $users, $completionenabled),
+            static fn(array $row): bool => $row['status'] === $status
+        ));
 
         return [
-            'rows' => self::build_rows($cm, $users),
-            'total' => (int) $total,
+            'rows' => array_slice($rows, $page * $perpage, $perpage),
+            'total' => count($rows),
         ];
+    }
+
+    /**
+     * Returns the ids of all the learners the caller may see in a group selection, without paging.
+     *
+     * @param cm_info $cm The activity course module.
+     * @param int $groupid The selected group, or 0 for all the caller may see.
+     * @return int[]
+     */
+    public static function learner_ids(cm_info $cm, int $groupid): array {
+        $context = context_module::instance($cm->id);
+        require_capability('mod/sisplay:viewreports', $context);
+
+        $groupids = self::effective_groupids($cm, get_course($cm->course), $context, $groupid);
+        if ($groupids === [self::NO_GROUPS]) {
+            return [];
+        }
+        $users = get_enrolled_users($context, 'mod/sisplay:view', $groupids, 'u.id', 'u.id', 0, 0, true);
+
+        return array_map('intval', array_keys($users));
+    }
+
+    /**
+     * Whether the activity has completion tracking.
+     *
+     * @param cm_info $cm The activity course module.
+     * @return bool
+     */
+    public static function completion_enabled(cm_info $cm): bool {
+        $completion = new \completion_info(get_course($cm->course));
+
+        return $completion->is_enabled($cm) != COMPLETION_DISABLED;
+    }
+
+    /**
+     * Derives the status of a learner.
+     *
+     * @param bool $completionenabled Whether the activity has completion tracking.
+     * @param float $percent The watched percentage.
+     * @param bool $completed Whether the learner completed the activity.
+     * @return string notstarted, inprogress or completed
+     */
+    public static function resolve_status(bool $completionenabled, float $percent, bool $completed): string {
+        if ($completionenabled && $completed) {
+            return 'completed';
+        }
+
+        return $percent > 0 ? 'inprogress' : 'notstarted';
     }
 
     /**
@@ -84,7 +159,8 @@ class data_provider {
      *
      * @param cm_info $cm The activity course module.
      * @param int $userid The learner.
-     * @return array{intervals: array, durationms: int}|null Null when the activity does not exist.
+     * @return array{intervals: array, durationms: int}|null Null when the activity does not exist or the user is not a
+     *     learner the caller may see.
      */
     public static function get_user_detail(cm_info $cm, int $userid): ?array {
         global $DB;
@@ -93,7 +169,7 @@ class data_provider {
         require_capability('mod/sisplay:viewreports', $context);
 
         $sisplay = $DB->get_record('sisplay', ['id' => $cm->instance]);
-        if (!$sisplay) {
+        if (!$sisplay || !in_array($userid, self::learner_ids($cm, 0), true)) {
             return null;
         }
 
@@ -143,13 +219,14 @@ class data_provider {
     }
 
     /**
-     * Adds the progress and completion columns to a page of enrolled users.
+     * Adds the progress and completion columns to a list of enrolled users.
      *
      * @param cm_info $cm The activity course module.
      * @param array $users The enrolled user records, in display order.
+     * @param bool $completionenabled Whether the activity has completion tracking.
      * @return array The report rows, in the same order.
      */
-    private static function build_rows(cm_info $cm, array $users): array {
+    private static function build_rows(cm_info $cm, array $users, bool $completionenabled): array {
         global $DB;
 
         if (empty($users)) {
@@ -158,35 +235,42 @@ class data_provider {
 
         $userids = array_map(static function ($user): int {
             return (int) $user->id;
-        }, $users);
-        [$insql, $inparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
+        }, array_values($users));
 
-        $progress = $DB->get_records_sql(
-            "SELECT userid, percent, watchedms, lastpositionms, origin, lastbeat
-               FROM {sisplay_progress}
-              WHERE sisplayid = :sisplayid AND userid $insql",
-            $inparams + ['sisplayid' => $cm->instance]
-        );
-        $completion = $DB->get_records_sql(
-            "SELECT userid, completionstate
-               FROM {course_modules_completion}
-              WHERE coursemoduleid = :cmid AND userid $insql",
-            $inparams + ['cmid' => $cm->id]
-        );
+        $progress = [];
+        $completion = [];
+        foreach (array_chunk($userids, 1000) as $chunk) {
+            [$insql, $inparams] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED);
+            $progress += $DB->get_records_sql(
+                "SELECT userid, percent, watchedms, lastpositionms, origin, lastbeat
+                   FROM {sisplay_progress}
+                  WHERE sisplayid = :sisplayid AND userid $insql",
+                $inparams + ['sisplayid' => $cm->instance]
+            );
+            $completion += $DB->get_records_sql(
+                "SELECT userid, completionstate
+                   FROM {course_modules_completion}
+                  WHERE coursemoduleid = :cmid AND userid $insql",
+                $inparams + ['cmid' => $cm->id]
+            );
+        }
 
         $rows = [];
         foreach ($users as $user) {
             $p = $progress[$user->id] ?? null;
             $c = $completion[$user->id] ?? null;
+            $percent = (float) ($p->percent ?? 0);
+            $completed = in_array((int) ($c->completionstate ?? 0), [COMPLETION_COMPLETE, COMPLETION_COMPLETE_PASS], true);
             $rows[] = [
                 'userid' => (int) $user->id,
                 'fullname' => fullname($user),
-                'percent' => (float) ($p->percent ?? 0),
+                'percent' => $percent,
                 'watchedms' => (int) ($p->watchedms ?? 0),
                 'lastpositionms' => (int) ($p->lastpositionms ?? 0),
-                'completed' => ((int) ($c->completionstate ?? 0) === COMPLETION_COMPLETE) ? 1 : 0,
+                'completed' => $completed ? 1 : 0,
                 'origin' => (string) ($p->origin ?? ''),
                 'lastbeat' => (int) ($p->lastbeat ?? 0),
+                'status' => self::resolve_status($completionenabled, $percent, $completed),
             ];
         }
 
