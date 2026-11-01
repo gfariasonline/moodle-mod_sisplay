@@ -137,10 +137,6 @@ The plugin stores, per learner and activity, the watched intervals, watched time
 
 Playing a YouTube or Vimeo video makes the learner's browser contact that service, which receives the learner's IP address and the video identifier. YouTube is loaded through `youtube-nocookie.com`. Declared in the privacy metadata.
 
-## Development
-
-Source in `amd/src`; rebuild with `npx grunt amd --root=mod/sisplay` from a Moodle checkout. Tests: `vendor/bin/phpunit --testsuite mod_sisplay_testsuite`.
-
 ## License
 
 GPL v3 or later. Copyright 2026 GFARIAS.
