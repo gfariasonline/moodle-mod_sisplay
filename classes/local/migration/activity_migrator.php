@@ -34,7 +34,7 @@ final class activity_migrator {
     /**
      * Test seam: called inside the creation transaction, after the course module and the ledger link exist.
      *
-     * Internal, tests only (phpcs rejects an @internal tag on a property): it proves that a failure at
+     * Internal, tests only (phpcs rejects the internal tag on a property): it proves that a failure at
      * that point leaves no orphan module behind.
      *
      * @var \Closure|null

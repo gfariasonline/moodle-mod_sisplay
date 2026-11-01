@@ -36,6 +36,15 @@ require_once($CFG->libdir . '/completionlib.php');
  */
 final class repointer_test extends \advanced_testcase {
     /**
+     * Turns off the rollback reset: on PostgreSQL the test runs inside a transaction, but these tests need real
+     * transactions (rollback of a failure, queueing refused inside a transaction, caches cleared on commit).
+     */
+    protected function setUp(): void {
+        parent::setUp();
+        $this->preventResetByRollback();
+    }
+
+    /**
      * Drops the supervideo tables created by the test, before the data reset.
      */
     protected function tearDown(): void {

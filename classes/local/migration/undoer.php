@@ -90,7 +90,7 @@ final class undoer {
 
     /**
      * Internal test hook, called inside the transaction after the references were restored and before the new module
-     * is removed (phpcs rejects an @internal tag on a property).
+     * is removed (phpcs rejects the internal tag on a property).
      *
      * @var \Closure|null
      */
