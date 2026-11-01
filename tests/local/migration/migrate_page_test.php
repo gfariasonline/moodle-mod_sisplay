@@ -236,6 +236,48 @@ final class migrate_page_test extends \advanced_testcase {
     }
 
     /**
+     * The "what happens" column follows the state of the migration: no future tense once it happened.
+     */
+    public function test_what_happens_follows_the_migration_state(): void {
+        $course = $this->prepare();
+        $cases = [
+            'none' => [null, 'migratewillmigrate', 'migratewarning_'],
+            'planned' => [ledger::PLANNED, 'migratewillmigrate', 'migratewarning_'],
+            'undone' => [ledger::UNDONE, 'migratewillmigrate', 'migratewarning_'],
+            'running' => [ledger::RUNNING, 'migratebeing', 'migratewarning_'],
+            'failed' => [ledger::FAILED, 'migratefailedlabel', 'migratewarning_'],
+            'done' => [ledger::DONE, 'migratealready', 'migratedwarning_'],
+        ];
+        $cmids = [];
+        foreach ($cases as $name => [$state]) {
+            $cm = supervideo_schema::add_activity($course, ['autoplay' => 1, 'markers' => '[{"a":1}]', 'name' => $name]);
+            $cmids[$name] = (int) $cm->id;
+            if ($state !== null) {
+                $row = ledger::plan((int) $course->id, (int) $cm->id);
+                if ($state !== ledger::PLANNED) {
+                    ledger::set_state($row->id, $state);
+                }
+            }
+        }
+
+        $byid = [];
+        foreach ($this->export($course)->candidates as $candidate) {
+            $byid[$candidate->cmid] = $candidate;
+        }
+        foreach ($cases as $name => [$state, $label, $prefix]) {
+            $candidate = $byid[$cmids[$name]];
+            $this->assertSame(get_string($label, 'mod_sisplay'), $candidate->whatlabel, $name);
+            $this->assertSame(
+                [get_string($prefix . 'autoplaydiscarded', 'mod_sisplay'), get_string($prefix . 'markersdiscarded', 'mod_sisplay')],
+                array_column($candidate->warnings, 'text'),
+                $name
+            );
+        }
+        $this->assertStringNotContainsString('will', get_string('migratedwarning_autoplaydiscarded', 'mod_sisplay'));
+        $this->assertStringNotContainsString('will', get_string('migratedwarning_markersdiscarded', 'mod_sisplay'));
+    }
+
+    /**
      * Without the original plugin the page explains it instead of listing.
      */
     public function test_page_explains_when_the_original_plugin_is_missing(): void {

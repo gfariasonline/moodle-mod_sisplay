@@ -35,6 +35,8 @@
                 "migratable": true,
                 "selectable": false,
                 "reasontext": "",
+                "whatlabel": "Already migrated",
+                "whatclass": "success",
                 "warnings": [{"text": "Autoplay is not supported."}],
                 "hasstate": true,
                 "statelabel": "Migrated",
@@ -102,7 +104,7 @@
                             <td>{{sourcelabel}}</td>
                             <td>
                                 {{#migratable}}
-                                    <span class="badge badge-success bg-success">{{#str}} migratewillmigrate, mod_sisplay {{/str}}</span>
+                                    <span class="badge badge-{{whatclass}} bg-{{whatclass}}">{{whatlabel}}</span>
                                 {{/migratable}}
                                 {{^migratable}}
                                     <span class="badge badge-secondary bg-secondary">{{#str}} migratewillnot, mod_sisplay {{/str}}</span>

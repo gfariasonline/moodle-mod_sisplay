@@ -319,6 +319,11 @@ final class undoer {
         ledger::clear_snapshot_keys($id, array_keys(ledger::get_snapshot($id)));
         // The end of this migration means nothing for the next one.
         ledger::set_report($id, 'timedone', []);
+        // What belongs to the run that was undone must not add up with the next run: it counts from zero. The history
+        // of the undo itself (undone, conflicts, orphans) is kept.
+        foreach (['migratedcount', 'review', 'failed', 'warnings', 'links', 'roleoverrides'] as $section) {
+            ledger::set_report($id, $section, []);
+        }
         $DB->update_record('sisplay_migration', (object) [
             'id' => $id,
             'newcmid' => 0,

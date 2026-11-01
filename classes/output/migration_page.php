@@ -105,8 +105,10 @@ class migration_page implements renderable, templatable {
                 'migratable' => (bool) $mapping->migratable,
                 'selectable' => $mapping->migratable && !in_array($state, [ledger::DONE, ledger::RUNNING], true),
                 'reasontext' => $mapping->migratable ? '' : $this->reason_text((string) $mapping->reason),
+                'whatlabel' => $this->what_label((bool) $mapping->migratable, $state),
+                'whatclass' => $this->what_class($state),
                 'warnings' => array_map(
-                    fn($code) => (object) ['text' => $this->warning_text((string) $code)],
+                    fn($code) => (object) ['text' => $this->warning_text((string) $code, $state === ledger::DONE)],
                     $mapping->warnings
                 ),
                 'hasstate' => $row !== null,
@@ -203,12 +205,47 @@ class migration_page implements renderable, templatable {
     }
 
     /**
-     * The text of a warning of the mapping (a discarded setting).
+     * The badge text of the "what happens" column: what will happen, or what already did.
      *
-     * @param string $code The warning code.
+     * @param bool $migratable Whether the mapping allows the migration.
+     * @param string $state The ledger state, or an empty string when there is no row.
      * @return string
      */
-    private function warning_text(string $code): string {
+    private function what_label(bool $migratable, string $state): string {
+        if (!$migratable) {
+            return get_string('migratewillnot', 'mod_sisplay');
+        }
+        $names = [
+            ledger::DONE => 'migratealready',
+            ledger::RUNNING => 'migratebeing',
+            ledger::FAILED => 'migratefailedlabel',
+        ];
+
+        return get_string($names[$state] ?? 'migratewillmigrate', 'mod_sisplay');
+    }
+
+    /**
+     * The badge colour of the "what happens" column.
+     *
+     * @param string $state The ledger state, or an empty string when there is no row.
+     * @return string
+     */
+    private function what_class(string $state): string {
+        return [ledger::FAILED => 'danger', ledger::RUNNING => 'info'][$state] ?? 'success';
+    }
+
+    /**
+     * The text of a warning of the mapping (a discarded setting), in the past once the migration is done.
+     *
+     * @param string $code The warning code.
+     * @param bool $done Whether the activity was already migrated.
+     * @return string
+     */
+    private function warning_text(string $code, bool $done = false): string {
+        if ($done && get_string_manager()->string_exists('migratedwarning_' . $code, 'mod_sisplay')) {
+            return get_string('migratedwarning_' . $code, 'mod_sisplay');
+        }
+
         return $this->string_or_code('migratewarning_', $code);
     }
 

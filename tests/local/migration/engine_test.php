@@ -348,6 +348,45 @@ final class engine_test extends \advanced_testcase {
     }
 
     /**
+     * Undoing and migrating again starts a new report: the counters of the previous run are not added up.
+     */
+    public function test_migrating_again_after_undo_restarts_the_run_report(): void {
+        global $DB, $USER;
+        $this->resetAfterTest();
+        $course = $this->setup_course();
+        $cm = supervideo_schema::add_activity($course, ['autoplay' => 1]);
+        $users = [$this->getDataGenerator()->create_user(), $this->getDataGenerator()->create_user()];
+        foreach ($users as $user) {
+            $this->add_view($cm, $user->id, 50, 50);
+        }
+        $row = ledger::plan($course->id, $cm->id);
+        $this->run_quietly($row->id);
+        $this->assertSame(2, engine::report($row->id)['migrated']);
+        // Leftovers of the first run in the sections that belong to a run.
+        ledger::set_report($row->id, 'failed', [['userid' => $users[0]->id, 'reason' => 'old']]);
+        ledger::set_report($row->id, 'review', [['userid' => $users[1]->id, 'reasons' => ['old']]]);
+
+        $this->assertSame('undone', (new undoer())->undo($row->id, true));
+        engine::queue($course->id, [$cm->id], $USER->id);
+        $this->run_quietly($row->id);
+
+        $this->assertSame(ledger::DONE, $DB->get_field('sisplay_migration', 'state', ['id' => $row->id]));
+        $report = engine::report($row->id);
+        $this->assertSame(2, $report['migrated']);
+        $this->assertSame([], $report['failedusers']);
+        $this->assertSame([], $report['review']);
+        $this->assertCount(1, $report['warnings']);
+        $this->assertSame('autoplaydiscarded', $report['warnings'][0]['code']);
+        // The history of the undo is kept.
+        $this->assertNotEmpty(ledger::get_report($row->id)['undone']);
+
+        // Rerunning without an undo (resuming) does not add up either.
+        ledger::set_state($row->id, ledger::FAILED, 'x');
+        $this->run_quietly($row->id);
+        $this->assertSame(2, engine::report($row->id)['migrated']);
+    }
+
+    /**
      * A learner that cannot be migrated is reported and the others are migrated.
      */
     public function test_one_failing_user_does_not_stop_the_batch(): void {
