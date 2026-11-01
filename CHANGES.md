@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 (alpha)
+
+- Migration from SuperVideo, per course: new "SIS Play migration" screen (capabilities `mod/sisplay:migrate` and `moodle/course:manageactivities`), review and report, queued per-learner conversion of progress, completion and grades.
+- References to the original activity (restrictions, completion and badge criteria, grade item) are repointed; the original is only hidden, never deleted.
+- Undo with exact restoration of the previous state, confirmation when progress exists only in the new activity, and orphan handling.
+- New progress field `legacygrade`: a migrated grade is never lowered by later recalculation.
+- Privacy: the migration ledger (executor and learner ids in reports) is declared, exported and anonymised or removed on erasure.
+- Not migratable: OTTFlix, Panda, Google Drive, `http` links and embeds, uploads without a file. Autoplay and markers are discarded with a warning.
+
 ## 0.3.0 (alpha)
 
 - Moodle App support: course module handler, app template and tracking script (see README).

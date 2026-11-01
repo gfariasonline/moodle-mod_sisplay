@@ -85,6 +85,120 @@ final class provider_test extends provider_testcase {
     }
 
     /**
+     * The inherited grade is declared, exported and deleted with the progress.
+     */
+    public function test_legacygrade_is_exported_and_deleted(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$context, $activity, $student] = $this->prepare();
+        $this->insert_progress((int) $activity->id, (int) $student->id, 40.0);
+        $DB->set_field('sisplay_progress', 'legacygrade', 75.5, ['sisplayid' => $activity->id, 'userid' => $student->id]);
+
+        $columns = [];
+        foreach (provider::get_metadata(new collection('mod_sisplay'))->get_collection() as $item) {
+            if ($item instanceof database_table && $item->get_name() === 'sisplay_progress') {
+                $columns = $item->get_privacy_fields();
+            }
+        }
+        $this->assertArrayHasKey('legacygrade', $columns);
+
+        provider::export_user_data(new approved_contextlist($student, 'mod_sisplay', [$context->id]));
+        $data = writer::with_context($context)->get_data([]);
+        $this->assertEquals(75.5, $data->legacygrade);
+
+        provider::delete_data_for_user(new approved_contextlist($student, 'mod_sisplay', [$context->id]));
+        $this->assertFalse($DB->record_exists('sisplay_progress', ['sisplayid' => $activity->id, 'userid' => $student->id]));
+    }
+
+    /**
+     * The migration ledger user is declared, exported and cleared (not deleted) on erasure.
+     */
+    public function test_migration_executor_is_declared_exported_and_cleared(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $teacher = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $other = $this->getDataGenerator()->create_user();
+        $coursecontext = \context_course::instance($course->id);
+        $now = time();
+        $row = ['courseid' => $course->id, 'oldinstance' => 0, 'newcmid' => 0, 'newinstance' => 0,
+            'state' => 'done', 'timecreated' => $now, 'timemodified' => $now];
+        $mine = $DB->insert_record('sisplay_migration', (object) ($row + ['oldcmid' => 11, 'userid' => $teacher->id]));
+        $theirs = $DB->insert_record('sisplay_migration', (object) ($row + ['oldcmid' => 12, 'userid' => $other->id]));
+
+        $declared = false;
+        foreach (provider::get_metadata(new collection('mod_sisplay'))->get_collection() as $item) {
+            if ($item instanceof database_table && $item->get_name() === 'sisplay_migration') {
+                $declared = array_key_exists('userid', $item->get_privacy_fields());
+            }
+        }
+        $this->assertTrue($declared);
+
+        $contextlist = provider::get_contexts_for_userid((int) $teacher->id);
+        $this->assertContains((int) $coursecontext->id, array_map('intval', $contextlist->get_contextids()));
+
+        $userlist = new \core_privacy\local\request\userlist($coursecontext, 'mod_sisplay');
+        provider::get_users_in_context($userlist);
+        $this->assertEqualsCanonicalizing([(int) $teacher->id, (int) $other->id], array_map('intval', $userlist->get_userids()));
+
+        $approved = new approved_contextlist($teacher, 'mod_sisplay', [$coursecontext->id]);
+        provider::export_user_data($approved);
+        $data = writer::with_context($coursecontext)->get_data(['sisplay_migration']);
+        $this->assertCount(1, (array) $data->migrations);
+
+        provider::delete_data_for_user($approved);
+        $this->assertEquals(0, $DB->get_field('sisplay_migration', 'userid', ['id' => $mine]));
+        $this->assertEquals($other->id, $DB->get_field('sisplay_migration', 'userid', ['id' => $theirs]));
+
+        $DB->set_field('sisplay_migration', 'userid', $other->id, ['id' => $mine]);
+        provider::delete_data_for_users(new approved_userlist($coursecontext, 'mod_sisplay', [$other->id]));
+        $this->assertEquals(0, $DB->get_field('sisplay_migration', 'userid', ['id' => $mine]));
+        $this->assertEquals(2, $DB->count_records('sisplay_migration'));
+    }
+
+    /**
+     * Learner ids in the ledger report are removed when the learner or the activity data is erased.
+     */
+    public function test_learner_entries_in_migration_report_are_scrubbed_on_erasure(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$context, $activity, $s1] = $this->prepare();
+        $cm = get_coursemodule_from_instance('sisplay', $activity->id);
+        $s2 = $this->getDataGenerator()->create_and_enrol(get_course($cm->course), 'student');
+        $now = time();
+        $id = $DB->insert_record('sisplay_migration', (object) [
+            'courseid' => $cm->course, 'oldcmid' => 99, 'oldinstance' => 0, 'newcmid' => $cm->id,
+            'newinstance' => $activity->id, 'state' => 'done', 'userid' => 0, 'timecreated' => $now, 'timemodified' => $now,
+            'report' => json_encode([
+                'review' => [['userid' => (int) $s1->id, 'reason' => 'x'], ['userid' => (int) $s2->id, 'reason' => 'y']],
+                'failed' => [['userid' => (int) $s1->id, 'reason' => 'z']],
+                'migratedcount' => [['count' => 2]],
+            ]),
+        ]);
+        $declared = false;
+        foreach (provider::get_metadata(new collection('mod_sisplay'))->get_collection() as $item) {
+            if ($item instanceof database_table && $item->get_name() === 'sisplay_migration') {
+                $declared = array_key_exists('report', $item->get_privacy_fields());
+            }
+        }
+        $this->assertTrue($declared);
+
+        provider::delete_data_for_user(new approved_contextlist($s1, 'mod_sisplay', [$context->id]));
+        $report = \mod_sisplay\local\migration\ledger::get_report($id);
+        $this->assertCount(1, $report['review']);
+        $this->assertSame((int) $s2->id, $report['review'][0]['userid']);
+        $this->assertArrayNotHasKey('failed', $report);
+        $this->assertSame(2, $report['migratedcount'][0]['count']);
+
+        provider::delete_data_for_users(new approved_userlist($context, 'mod_sisplay', [$s2->id]));
+        $this->assertArrayNotHasKey('review', \mod_sisplay\local\migration\ledger::get_report($id));
+
+        $DB->set_field('sisplay_migration', 'report', json_encode(['review' => [['userid' => (int) $s1->id]]]), ['id' => $id]);
+        provider::delete_data_for_all_users_in_context($context);
+        $this->assertArrayNotHasKey('review', \mod_sisplay\local\migration\ledger::get_report($id));
+    }
+
+    /**
      * Deleting works per user, per user set and per context.
      */
     public function test_delete_for_user_and_for_users_and_for_context(): void {
@@ -146,6 +260,7 @@ final class provider_test extends provider_testcase {
             'lastbeat' => $now * 1000,
             'batchids' => '[]',
             'legacycompleted' => 0,
+            'legacygrade' => null,
             'origin' => 'tracked',
             'timecreated' => $now,
             'timemodified' => $now,

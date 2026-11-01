@@ -459,9 +459,10 @@ function sisplay_get_coursemodule_info($coursemodule) {
  *
  * @param stdClass $sisplay The activity record, with course, id, name and grade.
  * @param mixed $grades A grade object, a list of them keyed by user, 'reset', or null.
+ * @param bool $isbulkupdate Whether this is a bulk write (the core then skips completion events and criteria).
  * @return int The result of grade_update.
  */
-function sisplay_grade_item_update(stdClass $sisplay, $grades = null): int {
+function sisplay_grade_item_update(stdClass $sisplay, $grades = null, bool $isbulkupdate = false): int {
     global $CFG;
     if (!function_exists('grade_update')) {
         require_once($CFG->libdir . '/gradelib.php');
@@ -500,11 +501,11 @@ function sisplay_grade_item_update(stdClass $sisplay, $grades = null): int {
         }
     }
 
-    return grade_update('mod/sisplay', $sisplay->course, 'mod', 'sisplay', $sisplay->id, 0, $grades, $params);
+    return grade_update('mod/sisplay', $sisplay->course, 'mod', 'sisplay', $sisplay->id, 0, $grades, $params, $isbulkupdate);
 }
 
 /**
- * Returns the raw grades (the watched percentage) of the learners of an activity.
+ * Returns the raw grades of the learners: the higher of the watched percentage and the inherited grade.
  *
  * @param stdClass $sisplay The activity record.
  * @param int $userid A single learner, or 0 for all of them.
@@ -520,7 +521,7 @@ function sisplay_get_user_grades(stdClass $sisplay, int $userid = 0): array {
         $params['userid'] = $userid;
     }
     $rows = $DB->get_records_sql(
-        "SELECT userid, percent, timemodified
+        "SELECT userid, percent, legacygrade, timemodified
            FROM {sisplay_progress}
           WHERE sisplayid = :sisplayid $usersql",
         $params
@@ -532,6 +533,9 @@ function sisplay_get_user_grades(stdClass $sisplay, int $userid = 0): array {
         $grade->id = $row->userid;
         $grade->userid = $row->userid;
         $grade->rawgrade = (float) $row->percent;
+        if ($row->legacygrade !== null) {
+            $grade->rawgrade = max($grade->rawgrade, (float) $row->legacygrade);
+        }
         $grade->dategraded = $row->timemodified ? (int) $row->timemodified : null;
         $grade->datemodified = $row->timemodified ? (int) $row->timemodified : null;
         $grades[$row->userid] = $grade;
@@ -651,6 +655,36 @@ function sisplay_extend_settings_navigation(settings_navigation $settings, navig
         navigation_node::TYPE_SETTING,
         null,
         'mod_sisplay_report'
+    );
+}
+
+/**
+ * Adds the migration item to the course administration menu.
+ *
+ * Moodle also calls this on module and user pages inside the course, so it only checks the course context.
+ * The first parameter has no type on purpose: in Moodle 5.3 the class moved to a namespace and the global name is an alias.
+ *
+ * @param navigation_node $navigation The course administration node (untyped, see above).
+ * @param stdClass $course The course.
+ * @param context_course $context The course context.
+ * @return void
+ */
+function mod_sisplay_extend_navigation_course($navigation, stdClass $course, context_course $context): void {
+    $capabilities = \mod_sisplay\local\migration\controller::CAPABILITIES;
+    if ((int) $course->id === (int) SITEID || !has_all_capabilities($capabilities, $context)) {
+        return;
+    }
+    if (!\mod_sisplay\local\migration\detector::course_has_activities((int) $course->id)) {
+        return;
+    }
+
+    $navigation->add(
+        get_string('migratefromsupervideo', 'mod_sisplay'),
+        new moodle_url('/mod/sisplay/migrate.php', ['id' => $course->id]),
+        navigation_node::TYPE_SETTING,
+        null,
+        'mod_sisplay_migrate',
+        new pix_icon('i/import', '')
     );
 }
 

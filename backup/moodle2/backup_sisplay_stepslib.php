@@ -50,7 +50,7 @@ class backup_sisplay_activity_structure_step extends backup_activity_structure_s
         $progresses = new backup_nested_element('progresses');
         $progress = new backup_nested_element('progress', ['id'], [
             'userid', 'intervals', 'watchedms', 'percent', 'lastpositionms',
-            'lastbeat', 'batchids', 'legacycompleted', 'origin', 'timecreated', 'timemodified',
+            'lastbeat', 'batchids', 'legacycompleted', 'legacygrade', 'origin', 'timecreated', 'timemodified',
         ]);
 
         $sisplay->add_child($progresses);

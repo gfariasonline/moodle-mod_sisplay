@@ -1,0 +1,180 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_sisplay/migration_report
+
+    The activities of a course that can be migrated from SuperVideo, with the state and the report of each.
+
+    Example context (json):
+    {
+        "courseid": 2,
+        "unavailable": false,
+        "hascandidates": true,
+        "hasselectable": true,
+        "actionurl": "https://example.com/mod/sisplay/migrate.php",
+        "sesskey": "abc123",
+        "candidates": [
+            {
+                "cmid": 5,
+                "name": "Intro video",
+                "sourcelabel": "youtube",
+                "migratable": true,
+                "selectable": false,
+                "reasontext": "",
+                "warnings": [{"text": "Autoplay is not supported."}],
+                "hasstate": true,
+                "statelabel": "Migrated",
+                "newurl": "https://example.com/mod/sisplay/view.php?id=9",
+                "migrationid": 3,
+                "canundo": true,
+                "hasreport": true,
+                "report": {
+                    "migrated": 12,
+                    "hasreview": true,
+                    "review": [{"text": "User 4: divergent"}],
+                    "hasnotmigratable": false,
+                    "notmigratable": [],
+                    "haswarnings": false,
+                    "warnings": [],
+                    "haslinks": true,
+                    "linkscount": 2,
+                    "hasroleoverrides": false,
+                    "roleoverridescount": 0,
+                    "hasfailedusers": false,
+                    "failedusers": [],
+                    "haserrors": false,
+                    "errors": [],
+                    "hasorphans": false,
+                    "orphans": []
+                }
+            }
+        ]
+    }
+}}
+<div class="mod_sisplay-migration">
+    {{#unavailable}}
+        <div class="alert alert-warning" role="alert">{{#str}} migrateunavailable, mod_sisplay {{/str}}</div>
+    {{/unavailable}}
+    {{^unavailable}}
+        {{^hascandidates}}
+            <div class="alert alert-info" role="alert">{{#str}} migratenoactivities, mod_sisplay {{/str}}</div>
+        {{/hascandidates}}
+        {{#hascandidates}}
+            <p>{{#str}} migrateintro, mod_sisplay {{/str}}</p>
+            <form method="post" action="{{actionurl}}" class="mod_sisplay-migration-form">
+            <input type="hidden" name="id" value="{{courseid}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <table class="generaltable mod_sisplay-migration-table">
+                <caption class="visually-hidden sr-only">{{#str}} migratetablecaption, mod_sisplay {{/str}}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">{{#str}} migratecolselect, mod_sisplay {{/str}}</th>
+                        <th scope="col">{{#str}} migratecolactivity, mod_sisplay {{/str}}</th>
+                        <th scope="col">{{#str}} migratecolsource, mod_sisplay {{/str}}</th>
+                        <th scope="col">{{#str}} migratecolwhat, mod_sisplay {{/str}}</th>
+                        <th scope="col">{{#str}} migratecolstate, mod_sisplay {{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#candidates}}
+                        <tr>
+                            <td>
+                                {{#selectable}}
+                                    <input type="checkbox" name="cmids[]" value="{{cmid}}" id="mod_sisplay-cm-{{cmid}}">
+                                    <label for="mod_sisplay-cm-{{cmid}}" class="visually-hidden sr-only">{{name}}</label>
+                                {{/selectable}}
+                            </td>
+                            <th scope="row">{{name}}</th>
+                            <td>{{sourcelabel}}</td>
+                            <td>
+                                {{#migratable}}
+                                    <span class="badge badge-success bg-success">{{#str}} migratewillmigrate, mod_sisplay {{/str}}</span>
+                                {{/migratable}}
+                                {{^migratable}}
+                                    <span class="badge badge-secondary bg-secondary">{{#str}} migratewillnot, mod_sisplay {{/str}}</span>
+                                    {{reasontext}}
+                                {{/migratable}}
+                                {{#warnings.0}}
+                                    <ul class="mb-0">
+                                        {{#warnings}}
+                                            <li>{{text}}</li>
+                                        {{/warnings}}
+                                    </ul>
+                                {{/warnings.0}}
+                            </td>
+                            <td>
+                                {{#hasstate}}
+                                    {{statelabel}}
+                                    {{#newurl}}
+                                        <a href="{{newurl}}">{{#str}} migrateopennew, mod_sisplay {{/str}}<span class="visually-hidden sr-only"> {{name}}</span></a>
+                                    {{/newurl}}
+                                {{/hasstate}}
+                                {{#canundo}}
+                                    <button type="submit" name="undo" value="{{migrationid}}" class="btn btn-secondary btn-sm" formnovalidate>{{#str}} migrateundo, mod_sisplay {{/str}}<span class="visually-hidden sr-only"> {{name}}</span></button>
+                                {{/canundo}}
+                            </td>
+                        </tr>
+                        {{#hasreport}}
+                            {{#report}}
+                                <tr>
+                                    <td colspan="5">
+                                        <h4 class="h6">{{#str}} migratereportfor, mod_sisplay, {{name}} {{/str}}</h4>
+                                        <p>{{#str}} reportmigrated, mod_sisplay {{/str}}: {{migrated}}</p>
+                                        {{#hasreview}}
+                                            <h5 class="h6">{{#str}} reportreview, mod_sisplay {{/str}}</h5>
+                                            <ul>{{#review}}<li>{{text}}</li>{{/review}}</ul>
+                                        {{/hasreview}}
+                                        {{#hasfailedusers}}
+                                            <h5 class="h6">{{#str}} reportfailedusers, mod_sisplay {{/str}}</h5>
+                                            <ul>{{#failedusers}}<li>{{text}}</li>{{/failedusers}}</ul>
+                                        {{/hasfailedusers}}
+                                        {{#hasnotmigratable}}
+                                            <h5 class="h6">{{#str}} reportnotmigratable, mod_sisplay {{/str}}</h5>
+                                            <ul>{{#notmigratable}}<li>{{text}}</li>{{/notmigratable}}</ul>
+                                        {{/hasnotmigratable}}
+                                        {{#haswarnings}}
+                                            <h5 class="h6">{{#str}} reportwarnings, mod_sisplay {{/str}}</h5>
+                                            <ul>{{#warnings}}<li>{{text}}</li>{{/warnings}}</ul>
+                                        {{/haswarnings}}
+                                        {{#haslinks}}
+                                            <p>{{#str}} reportlinks, mod_sisplay {{/str}}: {{linkscount}}</p>
+                                        {{/haslinks}}
+                                        {{#hasroleoverrides}}
+                                            <p>{{#str}} reportroleoverrides, mod_sisplay {{/str}}: {{roleoverridescount}}</p>
+                                        {{/hasroleoverrides}}
+                                        {{#haserrors}}
+                                            <h5 class="h6">{{#str}} migrateerrors, mod_sisplay {{/str}}</h5>
+                                            <ul>{{#errors}}<li>{{text}}</li>{{/errors}}</ul>
+                                        {{/haserrors}}
+                                        {{#hasorphans}}
+                                            <h5 class="h6">{{#str}} migrateorphans, mod_sisplay {{/str}}</h5>
+                                            <ul>{{#orphans}}<li>{{text}}</li>{{/orphans}}</ul>
+                                        {{/hasorphans}}
+                                    </td>
+                                </tr>
+                            {{/report}}
+                        {{/hasreport}}
+                    {{/candidates}}
+                </tbody>
+            </table>
+            {{#hasselectable}}
+                <button type="submit" name="action" value="review" class="btn btn-primary">{{#str}} migrateselected, mod_sisplay {{/str}}</button>
+            {{/hasselectable}}
+            </form>
+        {{/hascandidates}}
+    {{/unavailable}}
+</div>

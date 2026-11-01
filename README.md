@@ -40,9 +40,38 @@ Packaged and listed in `thirdpartylibs.xml`; nothing is loaded from a CDN except
 - hls.js 1.7.4 (Apache-2.0)
 - Vimeo Player SDK 2.30.4 (MIT)
 
+## Migrating from SuperVideo
+
+Teachers with the capabilities `mod/sisplay:migrate` (editing teachers and managers by default; it carries the data loss risk flag) and `moodle/course:manageactivities` get a "SIS Play migration" item in the course menu when the course has SuperVideo activities. The plugin only reads the SuperVideo tables; it never changes SuperVideo data.
+
+**What is migrated**
+
+- Per activity: a new SIS Play activity with the same name, section, position, source, completion rules and grade settings. The original activity is hidden (its visibility is the only thing changed on it) and **is never deleted**.
+- Learner progress: converted to watched intervals (origin "migrated"), with the completion state and the grade the learner already had.
+- References to the original activity (availability restrictions of other activities and sections, course completion criteria, badge criteria) are pointed at the new one. The previous state is stored so that it can be restored exactly.
+
+**What is not migrated**
+
+- Sources that SIS Play does not support: OTTFlix, Panda Video, Google Drive, `http` (non-https) links and embeds, and uploaded files whose file is missing from storage. These activities are listed as not migratable, with the reason, and nothing is converted; the original stays untouched.
+- Discarded with a warning in the report: the autoplay setting and markers.
+
+**How progress is converted**
+
+- The conversion is conservative. SuperVideo stores 100 percentage buckets (as a JSON list padded at index 0 or as an object), so each bucket becomes a watched interval of one hundredth of the duration. Keys outside the valid range are discarded, and a learner whose data looks inconsistent (very different durations between rows, or a suspicious map) is listed in a "needs review" section of the report and gets no credit instead of an inflated one.
+- The duration is taken from the most frequent duration recorded by SuperVideo and marked as provisional until the first teacher visit or the player verifies it. If the recorded durations diverge a lot, the duration stays unknown.
+- Legacy grade: the grade a learner had in the original activity is kept in the new `legacygrade` field. The final grade is the higher of that value and the calculated one, so a recalculation (for example once the duration is verified) never lowers a migrated grade or revokes a migrated completion.
+
+**Undoing a migration**
+
+The report page has an "Undo" button per migrated activity. It restores the references and the visibility from the stored snapshot and removes the new activity (the course recycle bin keeps a backup, when enabled). Limits:
+
+- If learners have progress that exists only in the new activity (tracked after the migration), the undo shows the loss and requires an explicit confirmation; without it nothing is deleted. The original activity never receives the progress made in the new one.
+- If the new activity cannot be removed (a locked or failing deletion), it is kept hidden, listed as an orphan in the report and the result is "partial"; a later undo retries it, or it can be removed manually (the report marks it as needing manual cleanup).
+- Settings edited by hand after the migration are not detected, so review the references after an undo.
+
 ## Privacy
 
-The plugin stores, per learner and activity, the watched intervals, watched time, percentage and last position. It implements the Moodle privacy API (export and deletion).
+The plugin stores, per learner and activity, the watched intervals, watched time, percentage and last position. It implements the Moodle privacy API (export and deletion). The migration ledger stores the user who ran each migration (exported, and anonymised when that user is erased) and the ids of learners listed in a migration report (removed when the learner is erased). Migrated progress rows can carry an inherited `legacygrade`, which is exported and deleted with the rest of the progress.
 
 Playing a YouTube or Vimeo video makes the learner's browser contact that service, which receives the learner's IP address and the video identifier. YouTube is loaded through `youtube-nocookie.com`. Declared in the privacy metadata.
 

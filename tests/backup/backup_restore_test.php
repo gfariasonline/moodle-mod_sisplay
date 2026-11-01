@@ -67,6 +67,7 @@ final class backup_restore_test extends advanced_testcase {
             'durationstate' => 'verified',
         ]);
         $this->insert_progress((int) $activity->id, (int) $student->id, '[[0,50000]]', 50.0);
+        $DB->set_field('sisplay_progress', 'legacygrade', 75.0, ['sisplayid' => $activity->id]);
 
         $newcourseid = $this->backup_and_restore($course, true);
 
@@ -82,6 +83,58 @@ final class backup_restore_test extends advanced_testcase {
         $this->assertNotFalse($progress2);
         $this->assertSame('[[0,50000]]', $progress2->intervals);
         $this->assertEquals(50.0, (float) $progress2->percent);
+        $this->assertEquals(75.0, (float) $progress2->legacygrade);
+    }
+
+    /**
+     * A progress row without inherited grade comes back without one, not with 0.
+     */
+    public function test_backup_restore_keeps_null_legacygrade(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $activity = $this->getDataGenerator()->create_module('sisplay', ['course' => $course->id, 'durationms' => 100000]);
+        $this->insert_progress((int) $activity->id, (int) $student->id, '[[0,50000]]', 50.0);
+        $this->assertNull($DB->get_field('sisplay_progress', 'legacygrade', ['sisplayid' => $activity->id]));
+
+        $newcourseid = $this->backup_and_restore($course, true);
+
+        $activity2 = $DB->get_record('sisplay', ['course' => $newcourseid], '*', MUST_EXIST);
+        $progress = $DB->get_record('sisplay_progress', ['sisplayid' => $activity2->id], '*', MUST_EXIST);
+        $this->assertNull($progress->legacygrade);
+        $this->assertEquals(50.0, (float) $progress->percent);
+    }
+
+    /**
+     * A backup made before the inherited grade existed (no legacygrade element) restores the rows without one.
+     */
+    public function test_restore_of_backup_without_legacygrade_element(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $activity = $this->getDataGenerator()->create_module('sisplay', ['course' => $course->id, 'durationms' => 100000]);
+        $this->insert_progress((int) $activity->id, (int) $student->id, '[[0,50000]]', 50.0);
+        $DB->set_field('sisplay_progress', 'legacygrade', 75.0, ['sisplayid' => $activity->id]);
+
+        $stripped = 0;
+        $newcourseid = $this->backup_and_restore($course, true, function (string $backupid) use (&$stripped): void {
+            global $CFG;
+            foreach (glob($CFG->tempdir . '/backup/' . $backupid . '/activities/sisplay_*/sisplay.xml') as $file) {
+                $xml = preg_replace('~\s*<legacygrade>[^<]*</legacygrade>~', '', file_get_contents($file), -1, $count);
+                $stripped += $count;
+                file_put_contents($file, $xml);
+            }
+        });
+
+        $this->assertSame(1, $stripped);
+        $activity2 = $DB->get_record('sisplay', ['course' => $newcourseid], '*', MUST_EXIST);
+        $progress = $DB->get_record('sisplay_progress', ['sisplayid' => $activity2->id], '*', MUST_EXIST);
+        $this->assertNull($progress->legacygrade);
+        $this->assertSame('[[0,50000]]', $progress->intervals);
     }
 
     /**
@@ -139,9 +192,10 @@ final class backup_restore_test extends advanced_testcase {
      *
      * @param stdClass $srccourse The course to back up.
      * @param bool $userdata Whether to include user data.
+     * @param callable|null $alter Called with the backup id before the restore, to change the backup files.
      * @return int The id of the new course.
      */
-    private function backup_and_restore(stdClass $srccourse, bool $userdata): int {
+    private function backup_and_restore(stdClass $srccourse, bool $userdata, ?callable $alter = null): int {
         global $USER, $CFG;
 
         require_once($CFG->dirroot . '/backup/util/includes/backup_includes.php');
@@ -161,6 +215,9 @@ final class backup_restore_test extends advanced_testcase {
         $backupid = $bc->get_backupid();
         $bc->execute_plan();
         $bc->destroy();
+        if ($alter) {
+            $alter($backupid);
+        }
 
         $newcourseid = restore_dbops::create_new_course(
             $srccourse->fullname,

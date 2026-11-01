@@ -84,6 +84,51 @@ final class grade_test extends advanced_testcase {
     }
 
     /**
+     * The final grade never falls below the inherited grade.
+     */
+    public function test_final_grade_never_below_legacygrade(): void {
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $user = $this->getDataGenerator()->create_user();
+        $activity = $this->create_graded_activity($course->id, 100);
+        $this->insert_progress($activity->id, $user->id, 40.0, 75.0);
+
+        $grades = sisplay_get_user_grades($activity, $user->id);
+
+        $this->assertSame(75.0, $grades[$user->id]->rawgrade);
+    }
+
+    /**
+     * A higher calculated grade wins over the inherited one.
+     */
+    public function test_calculated_grade_wins_when_higher(): void {
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $user = $this->getDataGenerator()->create_user();
+        $activity = $this->create_graded_activity($course->id, 100);
+        $this->insert_progress($activity->id, $user->id, 90.0, 75.0);
+
+        $grades = sisplay_get_user_grades($activity, $user->id);
+
+        $this->assertSame(90.0, $grades[$user->id]->rawgrade);
+    }
+
+    /**
+     * Without an inherited grade the percentage is used as before.
+     */
+    public function test_null_legacygrade_keeps_percent(): void {
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $user = $this->getDataGenerator()->create_user();
+        $activity = $this->create_graded_activity($course->id, 100);
+        $this->insert_progress($activity->id, $user->id, 40.0);
+
+        $grades = sisplay_get_user_grades($activity, $user->id);
+
+        $this->assertSame(40.0, $grades[$user->id]->rawgrade);
+    }
+
+    /**
      * Reads the stored final grade of a learner directly, without triggering a course regrade.
      *
      * @param int $courseid The course id.
@@ -132,8 +177,9 @@ final class grade_test extends advanced_testcase {
      * @param int $sisplayid The activity id.
      * @param int $userid The learner.
      * @param float $percent The watched percentage.
+     * @param float|null $legacygrade The inherited grade, if any.
      */
-    private function insert_progress(int $sisplayid, int $userid, float $percent): void {
+    private function insert_progress(int $sisplayid, int $userid, float $percent, ?float $legacygrade = null): void {
         global $DB;
         $now = time();
         $DB->insert_record('sisplay_progress', (object) [
@@ -146,6 +192,7 @@ final class grade_test extends advanced_testcase {
             'lastbeat' => $now * 1000,
             'batchids' => '[]',
             'legacycompleted' => 0,
+            'legacygrade' => $legacygrade,
             'origin' => 'tracked',
             'timecreated' => $now,
             'timemodified' => $now,
