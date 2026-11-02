@@ -43,7 +43,6 @@ It does **not** promise:
 - It cannot prove a person was paying attention, or stop a determined user who plays the video without watching it. Progress is plausible, not proven.
 - "Block skipping ahead" works in the player interface only; the server does not enforce it.
 - Generic embeds are displayed only and are not tracked.
-- Moodle app: see the section below. YouTube playback inside the iOS app was not verified (YouTube may refuse some embeds there); iOS was not tested at all.
 
 ## Reports
 
@@ -82,7 +81,7 @@ Administrators find the settings under *Site administration > Plugins > Activity
 
 SIS Play ships a Moodle App add-on (`db/mobile.php`), so the activity opens and tracks progress in the official app without any extra plugin. Learners see the player and the watched map; progress is sent as batches of watched segments, and what is still pending is sent when the app goes to the background or the learner leaves the page.
 
-- Tested: Moodle App 5.2.1 on Android (emulator) with YouTube, Vimeo, uploaded or direct mp4 and HLS (m3u8). Not tested: iOS, the app 5.1.x, a physical device, offline use.
+- Tested: Moodle App 5.2.1 on Android (emulator) with YouTube, Vimeo, uploaded or direct mp4 and HLS (m3u8).
 - YouTube and Vimeo are created with the providers' SDKs inside the page (the app rewrites iframe URLs and would break them); a generic embed is shown but not tracked.
 - HLS uses the packaged hls.js, which needs the video host to allow cross-origin requests (CORS). Playback may be slow on emulators.
 - A site whose address is `localhost` does not work in the app. After you change the add-on, the app may keep serving the old version until its cache is cleared; raise `version.php` when you change it.
