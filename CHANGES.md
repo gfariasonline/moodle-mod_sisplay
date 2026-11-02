@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0 (alpha)
+## 0.5.0 (stable)
 
 - The viewing report is now a "Reports" tab of the activity: summary cards (learners who opened the video, completed, average watched, total watched time), two core charts (retention: how many learners watched each part of the video; learners by status) and the table by learner.
 - New status filter (not started, in progress, completed) next to the group filter; the CSV export follows both filters. Without completion tracking the completed column, card and filter are hidden.
