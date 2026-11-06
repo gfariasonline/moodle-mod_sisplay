@@ -78,7 +78,12 @@ class restore_sisplay_activity_structure_step extends restore_activity_structure
 
         $data = (object) $data;
         $data->sisplayid = $this->get_new_parentid('sisplay');
-        $data->userid = $this->get_mappingid('user', $data->userid);
+        $newuserid = $this->get_mappingid('user', $data->userid);
+        if (!$newuserid) {
+            // The learner is not part of this restore: an empty userid would collide with the unique index.
+            return;
+        }
+        $data->userid = $newuserid;
         $data->timecreated = $this->apply_date_offset($data->timecreated);
         $data->timemodified = $this->apply_date_offset($data->timemodified);
 

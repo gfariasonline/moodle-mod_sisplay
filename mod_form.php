@@ -225,8 +225,10 @@ class mod_sisplay_mod_form extends moodleform_mod {
         } else if (trim((string) $data['sourceref']) === '') {
             $errors['sourceref'] = get_string('sourceref_required', 'mod_sisplay');
         } else if (($source = parser::parse($data['sourcetype'], $data['sourceref'])) === null) {
-            $errors['sourceref'] = get_string('invalidsource', 'mod_sisplay');
-        } else if (blocklist::is_blocked(self::blockcheck_url($source, (string) $data['sourceref']))) {
+            $errors['sourceref'] = $data['sourcetype'] === source::EMBED && parser::has_forbidden_embed_host($data['sourceref'])
+                ? get_string('embedhostnotallowed', 'mod_sisplay')
+                : get_string('invalidsource', 'mod_sisplay');
+        } else if (blocklist::is_source_blocked($source)) {
             $errors['sourceref'] = get_string('sourceblocked', 'mod_sisplay');
         }
 
@@ -245,26 +247,5 @@ class mod_sisplay_mod_form extends moodleform_mod {
         }
 
         return $errors;
-    }
-
-    /**
-     * Returns the URL whose domain decides whether the parsed source is allowed.
-     *
-     * Providers with an id are checked against their canonical domain, so that blocking the
-     * domain also blocks a teacher who enters only the id.
-     *
-     * @param source $source The parsed source.
-     * @param string $input The raw value entered for the source.
-     * @return string
-     */
-    private static function blockcheck_url(source $source, string $input): string {
-        switch ($source->type) {
-            case source::YOUTUBE:
-                return 'https://www.youtube.com/';
-            case source::VIMEO:
-                return 'https://vimeo.com/';
-            default:
-                return $input;
-        }
     }
 }

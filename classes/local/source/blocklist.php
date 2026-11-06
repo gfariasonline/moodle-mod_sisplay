@@ -59,6 +59,24 @@ final class blocklist {
     }
 
     /**
+     * Whether a validated source is hosted on a blocked domain.
+     *
+     * YouTube and Vimeo sources are checked against their canonical domains, so that blocking the domain also
+     * blocks an activity that stores only the video id; uploads are never blocked.
+     *
+     * @param source $source The validated source.
+     * @return bool
+     */
+    public static function is_source_blocked(source $source): bool {
+        return self::is_blocked(match ($source->type) {
+            source::YOUTUBE => 'https://www.youtube.com/',
+            source::VIMEO => 'https://vimeo.com/',
+            source::UPLOAD => '',
+            default => $source->reference,
+        });
+    }
+
+    /**
      * Reduces one configuration line to a lowercase host name, tolerating a scheme, a path and spaces.
      *
      * @param string $line One line of the blockeddomains setting.

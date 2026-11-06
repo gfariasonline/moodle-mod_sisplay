@@ -28,6 +28,12 @@ if (other.options && typeof other.options === 'object') {
     }
 }
 var cmid = options ? options.cmid : 0;
+// Diagnostic messages come from the server already translated; the key is the fallback.
+var strings = (options && options.strings) || {};
+
+function text(key) {
+    return strings[key] || key;
+}
 
 this.loading = true;
 this.error = false;
@@ -301,7 +307,7 @@ function setupMedia() {
                 handlers.onSeeking(video.currentTime * 1000);
             });
             video.addEventListener('error', function() {
-                fail('Media element error', video.error ? 'code ' + video.error.code : 'unknown');
+                fail(text('mediaerror'), video.error ? String(video.error.code) : text('unknown'));
             });
             if (!options.showcontrols) {
                 video.addEventListener('click', function() {
@@ -404,7 +410,7 @@ function setupYouTube() {
                         }
                     },
                     onError: function(event) {
-                        fail('YouTube player error', 'code ' + event.data);
+                        fail(text('youtubeerror'), String(event.data));
                     }
                 }
             });
@@ -457,7 +463,7 @@ function setupVimeo() {
             rate = data.playbackRate;
         });
         player.on('error', function(data) {
-            fail('Vimeo player error', (data && (data.name || data.message)) || 'unknown');
+            fail(text('vimeoerror'), (data && (data.name || data.message)) || text('unknown'));
         });
         cleanups.push(function() {
             player.destroy();
@@ -571,7 +577,7 @@ function init() {
             });
         });
     }).catch(function(e) {
-        fail('Could not start the player', e && e.message ? e.message : String(e));
+        fail(text('startfailed'), e && e.message ? e.message : String(e));
     });
 }
 

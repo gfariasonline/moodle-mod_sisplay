@@ -46,7 +46,7 @@ $functions = [
         'description' => 'Set the verified duration of a SIS Play activity from the teacher preview.',
         'type' => 'write',
         'ajax' => true,
-        'capabilities' => 'mod/sisplay:addinstance',
+        'capabilities' => 'moodle/course:manageactivities',
         'services' => [MOODLE_OFFICIAL_MOBILE_SERVICE],
     ],
     'mod_sisplay_view_sisplay' => [

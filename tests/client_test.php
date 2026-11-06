@@ -118,6 +118,40 @@ final class client_test extends advanced_testcase {
     }
 
     /**
+     * An existing activity stops playing once its domain is blocked, and a stored embed on a forbidden host is refused.
+     */
+    public function test_playable_source_honours_the_blocklist_and_the_embed_rules(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $activity = $this->getDataGenerator()->create_module('sisplay', [
+            'course' => $course->id,
+            'sourcetype' => 'link',
+            'sourceref' => 'https://cdn.later.example/video.mp4',
+        ]);
+        $sisplay = $DB->get_record('sisplay', ['id' => $activity->id], '*', MUST_EXIST);
+
+        [$source, $reason] = sisplay_get_playable_source($sisplay);
+        $this->assertNotNull($source);
+        $this->assertSame('', $reason);
+
+        set_config('blockeddomains', 'later.example', 'mod_sisplay');
+        [$source, $reason] = sisplay_get_playable_source($sisplay);
+        $this->assertNull($source);
+        $this->assertSame('sourceblockedplayer', $reason);
+        $this->assertNotSame('', get_string($reason, 'mod_sisplay'));
+
+        // Rows stored before the embed rules existed are not played either.
+        foreach (['https://www.example.com/moodle/login/', 'https://127.0.0.1/x', 'https://[::1]/x'] as $url) {
+            $sisplay->sourcetype = 'embed';
+            $sisplay->sourceref = $url;
+            [$source, $reason] = sisplay_get_playable_source($sisplay);
+            $this->assertNull($source, $url);
+            $this->assertSame('novideo', $reason);
+        }
+    }
+
+    /**
      * Every file under thirdparty/ is declared with a version and a license.
      */
     public function test_thirdparty_libs_are_declared(): void {

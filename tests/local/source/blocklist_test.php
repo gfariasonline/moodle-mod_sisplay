@@ -73,4 +73,18 @@ final class blocklist_test extends advanced_testcase {
         $this->assertFalse(blocklist::is_blocked(''));
         $this->assertFalse(blocklist::is_blocked('not a url'));
     }
+
+    /**
+     * Sources are checked against the domain that serves them; uploads are never blocked.
+     */
+    public function test_is_source_blocked_uses_the_serving_domain(): void {
+        $this->resetAfterTest();
+        set_config('blockeddomains', "youtube.com\nbad.example", 'mod_sisplay');
+
+        $this->assertTrue(blocklist::is_source_blocked(new source(source::YOUTUBE, 'dQw4w9WgXcQ')));
+        $this->assertFalse(blocklist::is_source_blocked(new source(source::VIMEO, '76979871')));
+        $this->assertTrue(blocklist::is_source_blocked(new source(source::LINK, 'https://cdn.bad.example/v.mp4')));
+        $this->assertTrue(blocklist::is_source_blocked(new source(source::EMBED, 'https://bad.example/e/1')));
+        $this->assertFalse(blocklist::is_source_blocked(new source(source::UPLOAD, '')));
+    }
 }

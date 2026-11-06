@@ -75,7 +75,7 @@ https://your-moodle/webservice/rest/server.php?wstoken=TOKEN&moodlewsrestformat=
 
 ## Global settings
 
-Administrators find the settings under *Site administration > Plugins > Activity modules > SIS Play*: the speed factor (the maximum seconds of video credited per second elapsed between two reports) and the domain blocklist for embeds. Teachers choose the player options, the required percentage and the grade in each activity.
+Administrators find the settings under *Site administration > Plugins > Activity modules > SIS Play*: the speed factor (the maximum seconds of video credited per second elapsed between two reports) and the domain blocklist. The blocklist applies to every source type (for YouTube and Vimeo it blocks `youtube.com` and `vimeo.com`), both when an activity is saved and when it is shown: an existing activity whose domain was added to the list later no longer plays the video and shows a message instead. For a generic embed, the site's own host, `localhost` (and its subdomains) and IP addresses are always refused. Direct links are not subject to that rule. Teachers choose the player options, the required percentage and the grade in each activity.
 
 ## Moodle app
 
@@ -84,6 +84,15 @@ SIS Play ships a Moodle App add-on (`db/mobile.php`), so the activity opens and 
 - Tested: Moodle App 5.2.1 on Android (emulator) with YouTube, Vimeo, uploaded or direct mp4 and HLS (m3u8).
 - YouTube and Vimeo are created with the providers' SDKs inside the page (the app rewrites iframe URLs and would break them); a generic embed is shown but not tracked.
 - HLS uses the packaged hls.js, which needs the video host to allow cross-origin requests (CORS). Playback may be slow on emulators.
+- The add-on uses four web service functions, which are part of the official Moodle mobile service (`db/services.php`, so no extra service is needed for the app):
+
+| Function | Parameters | What it does | Capability |
+|---|---|---|---|
+| `mod_sisplay_save_progress` | `cmid`, `batchid`, `segments[]` (`start`, `end`), `positionms` | Records a batch of watched segments for the current user; returns `percent`, `accepted`, `completed`, `positionms`. | `mod/sisplay:view` |
+| `mod_sisplay_get_state` | `cmid` | Returns the progress of the current user: `intervals[]`, `percent`, `positionms`, `durationms`, `durationstate`. | `mod/sisplay:view` |
+| `mod_sisplay_set_duration` | `cmid`, `durationms` | Stores the verified duration measured by the player of a teacher. | `moodle/course:manageactivities` |
+| `mod_sisplay_view_sisplay` | `cmid` | Triggers the course module viewed event and updates the completion "viewed" state; returns `status`, `warnings`. | `mod/sisplay:view` |
+
 - A site whose address is `localhost` does not work in the app. After you change the add-on, the app may keep serving the old version until its cache is cleared; raise `version.php` when you change it.
 
 ## Requirements
@@ -134,7 +143,7 @@ The report page has an "Undo" button per migrated activity. It restores the refe
 
 The plugin stores, per learner and activity, the watched intervals, watched time, percentage and last position. It implements the Moodle privacy API (export and deletion). The migration ledger stores the user who ran each migration (exported, and anonymised when that user is erased) and the ids of learners listed in a migration report (removed when the learner is erased). Migrated progress rows can carry an inherited `legacygrade`, which is exported and deleted with the rest of the progress.
 
-Playing a YouTube or Vimeo video makes the learner's browser contact that service, which receives the learner's IP address and the video identifier. YouTube is loaded through `youtube-nocookie.com`. Declared in the privacy metadata.
+Playing a YouTube or Vimeo video makes the learner's browser contact that service, which receives the learner's IP address, the address of the page and the video identifier; YouTube also provides the iframe API script. For direct links, m3u8 streams and generic embeds, the browser contacts the host of the video, which receives the IP address and the page address (declared as a generic external location). Besides the watched data, the export includes the creation and modification dates, the identifiers of the latest progress batches and whether the learner had completed the original activity before a migration. YouTube is loaded through `youtube-nocookie.com`. Declared in the privacy metadata.
 
 ## License
 

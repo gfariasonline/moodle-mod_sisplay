@@ -93,5 +93,10 @@ function xmldb_sisplay_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026110700, 'sisplay');
     }
 
+    if ($oldversion < 2026110900) {
+        // 0.5.1: no schema change; the editing capability checks and the privacy declarations changed in code.
+        upgrade_mod_savepoint(true, 2026110900, 'sisplay');
+    }
+
     return true;
 }

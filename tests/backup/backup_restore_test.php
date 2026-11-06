@@ -138,6 +138,44 @@ final class backup_restore_test extends advanced_testcase {
     }
 
     /**
+     * Progress rows of learners that are not part of the restore are skipped, not inserted with an empty user.
+     */
+    public function test_restore_skips_progress_of_unmapped_users(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $students = [];
+        for ($i = 0; $i < 3; $i++) {
+            $students[] = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        }
+        $activity = $this->getDataGenerator()->create_module('sisplay', ['course' => $course->id, 'durationms' => 100000]);
+        foreach ($students as $student) {
+            $this->insert_progress((int) $activity->id, (int) $student->id, '[[0,50000]]', 50.0);
+        }
+
+        $replaced = 0;
+        $unmapped = [(int) $students[0]->id => 987654, (int) $students[1]->id => 987655];
+        $newcourseid = $this->backup_and_restore($course, true, function (string $backupid) use (&$replaced, $unmapped): void {
+            global $CFG;
+            foreach (glob($CFG->tempdir . '/backup/' . $backupid . '/activities/sisplay_*/sisplay.xml') as $file) {
+                $xml = file_get_contents($file);
+                foreach ($unmapped as $old => $new) {
+                    $xml = str_replace('<userid>' . $old . '</userid>', '<userid>' . $new . '</userid>', $xml, $count);
+                    $replaced += $count;
+                }
+                file_put_contents($file, $xml);
+            }
+        });
+
+        $this->assertSame(2, $replaced);
+        $activity2 = $DB->get_record('sisplay', ['course' => $newcourseid], '*', MUST_EXIST);
+        $rows = $DB->get_records('sisplay_progress', ['sisplayid' => $activity2->id]);
+        $this->assertCount(1, $rows);
+        $this->assertEquals($students[2]->id, reset($rows)->userid);
+    }
+
+    /**
      * A roundtrip without user data restores the activity but no progress rows.
      */
     public function test_backup_restore_without_user_data_has_no_progress(): void {

@@ -27,6 +27,7 @@
     * courseid - the course id.
     * intro - the activity description, already formatted.
     * hasplayer - whether the activity has a usable source.
+    * nosourcemessage - why there is nothing to play (no video or blocked domain); empty when hasplayer is true.
     * ratio - the player aspect ratio class suffix, e.g. 16-9.
 
     Example context (json):
@@ -35,6 +36,7 @@
         "courseid": 2,
         "intro": "<p>Welcome</p>",
         "hasplayer": true,
+        "nosourcemessage": "",
         "ratio": "16-9"
     }
 %>
@@ -68,6 +70,11 @@
                   [style.left.%]="segment.left" [style.width.%]="segment.width"></span>
         </div>
     </div>
+    <%/hasplayer%>
+    <%^hasplayer%>
+    <ion-card color="warning">
+        <ion-card-content><%nosourcemessage%></ion-card-content>
+    </ion-card>
     <%/hasplayer%>
 
     <!-- Records the view and the "viewed" completion when the page loads. -->

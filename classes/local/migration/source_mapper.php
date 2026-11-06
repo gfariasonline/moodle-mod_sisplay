@@ -109,7 +109,7 @@ final class source_mapper {
                 $source = parser::parse($origem, $videourl);
                 if ($source === null) {
                     $result->reason = 'invalidsource';
-                } else if (blocklist::is_blocked(self::blocklist_url($source))) {
+                } else if (blocklist::is_source_blocked($source)) {
                     $source = null;
                     $result->reason = 'blockeddomain';
                 }
@@ -205,19 +205,5 @@ final class source_mapper {
         }
 
         return $nearest;
-    }
-
-    /**
-     * A URL whose host represents the source for the blocklist check.
-     *
-     * @param source $source The validated source.
-     * @return string
-     */
-    private static function blocklist_url(source $source): string {
-        return match ($source->type) {
-            source::YOUTUBE => 'https://www.youtube.com/',
-            source::VIMEO => 'https://vimeo.com/',
-            default => $source->reference,
-        };
     }
 }

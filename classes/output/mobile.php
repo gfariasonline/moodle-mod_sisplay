@@ -47,7 +47,7 @@ class mobile {
         require_capability('mod/sisplay:view', $context);
 
         $sisplay = $DB->get_record('sisplay', ['id' => $cm->instance], '*', MUST_EXIST);
-        $source = sisplay_get_source($sisplay);
+        [$source, $nosourcemessage] = sisplay_get_playable_source($sisplay);
 
         [$intro, $introformat] = \core_external\util::format_text(
             $sisplay->intro,
@@ -63,6 +63,7 @@ class mobile {
             'name' => format_string($sisplay->name),
             'intro' => $intro,
             'hasplayer' => (bool) $source,
+            'nosourcemessage' => $source ? '' : get_string($nosourcemessage, 'mod_sisplay'),
             'ratio' => str_replace(':', '-', in_array($sisplay->playersize, player::SIZES, true) ? $sisplay->playersize : '16:9'),
         ];
 
@@ -79,7 +80,7 @@ class mobile {
             'javascript' => file_get_contents($CFG->dirroot . '/mod/sisplay/js/mobileapp/player.js'),
             // Every otherdata field must be a scalar, so the options travel as one JSON string.
             'otherdata' => ['options' => json_encode($options)],
-            'files' => [],
+            'files' => \core_external\util::get_area_files($context->id, 'mod_sisplay', 'intro'),
         ];
     }
 
@@ -97,6 +98,14 @@ class mobile {
         $options['reference'] = $source->reference;
         $options['hash'] = $source->hash;
         $options['mediaurl'] = '';
+        // Diagnostic messages for the app script, in the language of the user.
+        $options['strings'] = [
+            'mediaerror' => get_string('mobileerror_media', 'mod_sisplay'),
+            'startfailed' => get_string('mobileerror_start', 'mod_sisplay'),
+            'unknown' => get_string('mobileerror_unknown', 'mod_sisplay'),
+            'vimeoerror' => get_string('mobileerror_vimeo', 'mod_sisplay'),
+            'youtubeerror' => get_string('mobileerror_youtube', 'mod_sisplay'),
+        ];
 
         if ($source->type === source::UPLOAD || $source->type === source::LINK) {
             // The html5 provider resolves the pluginfile URL of an upload and the validated link otherwise.

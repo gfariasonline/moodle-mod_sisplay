@@ -75,11 +75,50 @@ final class parser {
             case source::VIMEO:
                 return self::parse_vimeo($input);
             case source::LINK:
-            case source::EMBED:
                 return self::https_url($input) === null ? null : new source($type, $input);
+            case source::EMBED:
+                return self::https_url($input) === null || self::has_forbidden_embed_host($input)
+                    ? null
+                    : new source($type, $input);
             default:
                 return null;
         }
+    }
+
+    /**
+     * Whether an embed URL points to a host that must never be framed.
+     *
+     * The site's own host, localhost (and its subdomains) and literal IP addresses are refused, so that an embed
+     * cannot be used to frame the site itself or to reach the internal network. Numeric last labels are refused
+     * too, because browsers read forms like 2130706433 or 0x7f.1 as IPv4 addresses.
+     *
+     * @param string $input The raw URL.
+     * @return bool True when the host is not allowed; false also for input without a host.
+     */
+    public static function has_forbidden_embed_host(string $input): bool {
+        global $CFG;
+
+        $host = parse_url($input, PHP_URL_HOST);
+        if (!is_string($host) || $host === '') {
+            return false;
+        }
+        $host = rtrim(strtolower($host), '.');
+        $bare = trim($host, '[]');
+
+        if ($host === 'localhost' || str_ends_with($host, '.localhost')) {
+            return true;
+        }
+        if (filter_var($bare, FILTER_VALIDATE_IP) !== false || str_contains($bare, ':')) {
+            return true;
+        }
+        $labels = explode('.', $host);
+        if (preg_match('/^(?:\d+|0x[0-9a-f]*)$/', end($labels)) === 1) {
+            return true;
+        }
+
+        $own = parse_url((string) $CFG->wwwroot, PHP_URL_HOST);
+
+        return is_string($own) && $own !== '' && $host === rtrim(strtolower($own), '.');
     }
 
     /**

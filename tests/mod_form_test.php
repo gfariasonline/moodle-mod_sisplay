@@ -129,6 +129,24 @@ final class mod_form_test extends advanced_testcase {
     }
 
     /**
+     * An embed on the site itself, localhost or an IP address is refused with its own message.
+     */
+    public function test_validation_rejects_forbidden_embed_hosts_with_a_specific_message(): void {
+        $form = $this->build_form();
+
+        foreach (['https://www.example.com/moodle/x', 'https://localhost/x', 'https://10.0.0.5/x', 'https://[::1]/x'] as $url) {
+            $errors = $form->validation($this->submitted_data(['sourcetype' => 'embed', 'sourceref' => $url]), []);
+            $this->assertSame(get_string('embedhostnotallowed', 'mod_sisplay'), $errors['sourceref'] ?? '', $url);
+        }
+
+        // Direct links keep their rules, and a malformed embed keeps the generic message.
+        $errors = $form->validation($this->submitted_data(['sourcetype' => 'link', 'sourceref' => 'https://10.0.0.5/v.mp4']), []);
+        $this->assertArrayNotHasKey('sourceref', $errors);
+        $errors = $form->validation($this->submitted_data(['sourcetype' => 'embed', 'sourceref' => 'http://x.example/e']), []);
+        $this->assertSame(get_string('invalidsource', 'mod_sisplay'), $errors['sourceref']);
+    }
+
+    /**
      * Builds the activity form for a new activity.
      *
      * @return \mod_sisplay_mod_form

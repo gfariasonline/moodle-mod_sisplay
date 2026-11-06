@@ -277,6 +277,30 @@ final class undoer_test extends \advanced_testcase {
     }
 
     /**
+     * The new activity deleted by hand before the undo: the undo still restores the original, which is why the
+     * ledger row keeps newcmid and newinstance when the activity is deleted (see sisplay_delete_instance).
+     */
+    public function test_undo_restores_the_original_after_the_new_activity_was_deleted_by_hand(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $orig, $row] = $this->setup_migration();
+        if (method_exists(\core_courseformat\local\cmactions::class, 'delete')) {
+            \core_courseformat\formatactions::cm($row->courseid)->delete($row->newcmid, false);
+        } else {
+            course_delete_module($row->newcmid, false);
+        }
+        $this->assertFalse($DB->record_exists('sisplay', ['id' => $row->newinstance]));
+        $this->assertEquals($row->newcmid, $DB->get_field('sisplay_migration', 'newcmid', ['id' => $row->id]));
+
+        $this->assertSame('undone', (new undoer())->undo($row->id, false));
+
+        $cm = $DB->get_record('course_modules', ['id' => $orig->id], '*', MUST_EXIST);
+        $this->assertEquals(1, $cm->visible);
+        $this->assertSame('ORIG1', $cm->idnumber);
+        $this->assertSame('undone', $DB->get_field('sisplay_migration', 'state', ['id' => $row->id]));
+    }
+
+    /**
      * A restriction edited by hand after the migration is not overwritten and is listed as a conflict.
      */
     public function test_undo_keeps_manual_edit_made_after_migration_and_reports_it(): void {

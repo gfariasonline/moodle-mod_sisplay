@@ -36,7 +36,7 @@ $addons = [
                 'method' => 'mobile_course_view',
                 'styles' => [
                     'url' => $CFG->wwwroot . '/mod/sisplay/mobile.css',
-                    'version' => 2026110300,
+                    'version' => 2026110900,
                 ],
             ],
         ],

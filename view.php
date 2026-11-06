@@ -57,7 +57,7 @@ if (trim((string) $sisplay->intro) !== '') {
     echo $OUTPUT->box(format_module_intro('sisplay', $sisplay, $cm->id), 'mod_intro_box');
 }
 
-$source = sisplay_get_source($sisplay);
+[$source, $nosourcemessage] = sisplay_get_playable_source($sisplay);
 if ($source) {
     $player = new \mod_sisplay\output\player($source, $sisplay, $context);
     echo $OUTPUT->render_from_template($player->get_template(), $player->export_for_template($OUTPUT));
@@ -70,7 +70,7 @@ if ($source) {
         ]);
     }
 } else {
-    echo $OUTPUT->notification(get_string('novideo', 'mod_sisplay'), \core\output\notification::NOTIFY_INFO);
+    echo $OUTPUT->notification(get_string($nosourcemessage, 'mod_sisplay'), \core\output\notification::NOTIFY_INFO);
 }
 
 echo $OUTPUT->footer();

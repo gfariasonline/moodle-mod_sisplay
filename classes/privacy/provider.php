@@ -56,6 +56,8 @@ class provider implements
                 'percent' => 'privacy:metadata:sisplay_progress:percent',
                 'lastpositionms' => 'privacy:metadata:sisplay_progress:lastpositionms',
                 'lastbeat' => 'privacy:metadata:sisplay_progress:lastbeat',
+                'batchids' => 'privacy:metadata:sisplay_progress:batchids',
+                'legacycompleted' => 'privacy:metadata:sisplay_progress:legacycompleted',
                 'legacygrade' => 'privacy:metadata:sisplay_progress:legacygrade',
                 'origin' => 'privacy:metadata:sisplay_progress:origin',
                 'timecreated' => 'privacy:metadata:sisplay_progress:timecreated',
@@ -70,8 +72,13 @@ class provider implements
                 'userid' => 'privacy:metadata:sisplay_migration:userid',
                 'courseid' => 'privacy:metadata:sisplay_migration:courseid',
                 'oldcmid' => 'privacy:metadata:sisplay_migration:oldcmid',
-                'report' => 'privacy:metadata:sisplay_migration:report',
+                'oldinstance' => 'privacy:metadata:sisplay_migration:oldinstance',
+                'newcmid' => 'privacy:metadata:sisplay_migration:newcmid',
+                'newinstance' => 'privacy:metadata:sisplay_migration:newinstance',
                 'state' => 'privacy:metadata:sisplay_migration:state',
+                'reason' => 'privacy:metadata:sisplay_migration:reason',
+                'snapshot' => 'privacy:metadata:sisplay_migration:snapshot',
+                'report' => 'privacy:metadata:sisplay_migration:report',
                 'timecreated' => 'privacy:metadata:sisplay_migration:timecreated',
                 'timemodified' => 'privacy:metadata:sisplay_migration:timemodified',
             ],
@@ -80,13 +87,20 @@ class provider implements
 
         $collection->add_external_location_link('youtube.com', [
             'ip' => 'privacy:metadata:external:ip',
+            'referrer' => 'privacy:metadata:external:referrer',
             'videoid' => 'privacy:metadata:external:videoid',
         ], 'privacy:metadata:external:youtube');
 
         $collection->add_external_location_link('vimeo.com', [
             'ip' => 'privacy:metadata:external:ip',
+            'referrer' => 'privacy:metadata:external:referrer',
             'videoid' => 'privacy:metadata:external:videoid',
         ], 'privacy:metadata:external:vimeo');
+
+        $collection->add_external_location_link('thirdpartyvideohosts', [
+            'ip' => 'privacy:metadata:external:ip',
+            'referrer' => 'privacy:metadata:external:referrer',
+        ], 'privacy:metadata:external:thirdparty');
 
         return $collection;
     }
@@ -188,6 +202,10 @@ class provider implements
                 'legacygrade' => $progress->legacygrade === null ? null : (float) $progress->legacygrade,
                 'origin' => $progress->origin,
                 'lastbeat' => $progress->lastbeat ? transform::datetime(intdiv((int) $progress->lastbeat, 1000)) : '',
+                'batchids' => self::decode_list($progress->batchids),
+                'legacycompleted' => transform::yesno((bool) $progress->legacycompleted),
+                'timecreated' => transform::datetime((int) $progress->timecreated),
+                'timemodified' => transform::datetime((int) $progress->timemodified),
             ];
             writer::with_context($context)->export_data([], $data);
         }
@@ -319,14 +337,29 @@ class provider implements
         foreach ($records as $record) {
             $migrations[] = (object) [
                 'oldcmid' => (int) $record->oldcmid,
+                'oldinstance' => (int) $record->oldinstance,
                 'newcmid' => (int) $record->newcmid,
+                'newinstance' => (int) $record->newinstance,
                 'state' => $record->state,
                 'reason' => $record->reason,
+                'snapshot' => self::decode_list($record->snapshot),
                 'timecreated' => transform::datetime($record->timecreated),
                 'timemodified' => transform::datetime($record->timemodified),
             ];
         }
         writer::with_context($context)->export_data(['sisplay_migration'], (object) ['migrations' => $migrations]);
+    }
+
+    /**
+     * Decodes a JSON column for the export; an empty or unreadable value becomes an empty list.
+     *
+     * @param string|null $json The stored JSON.
+     * @return array
+     */
+    private static function decode_list(?string $json): array {
+        $decoded = json_decode((string) $json, true);
+
+        return is_array($decoded) ? $decoded : [];
     }
 
     /**

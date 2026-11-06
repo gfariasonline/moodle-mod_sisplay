@@ -181,7 +181,7 @@ function sisplay_get_client_options(
         'ishls' => $source->is_hls(),
         'blockseek' => (bool) $sisplay->blockseek,
         'showcontrols' => !empty($sisplay->showcontrols),
-        'canset' => has_capability('mod/sisplay:addinstance', $context),
+        'canset' => has_capability('moodle/course:manageactivities', $context),
         'durationstate' => (string) $sisplay->durationstate,
         'libs' => [
             'hls' => (new moodle_url('/mod/sisplay/thirdparty/hls/hls.min.js'))->out(false),
@@ -215,6 +215,28 @@ function sisplay_get_source(stdClass $sisplay): ?\mod_sisplay\local\source\sourc
     }
 
     return $source;
+}
+
+/**
+ * Resolves the source an activity may play right now.
+ *
+ * A stored source that no longer validates (for example an embed on a forbidden host) or whose domain was added
+ * to the blocklist after the activity was created is not played.
+ *
+ * @param stdClass $sisplay The activity record.
+ * @return array{0: \mod_sisplay\local\source\source|null, 1: string} The source, or null together with the
+ *         identifier of the language string that explains why there is nothing to play.
+ */
+function sisplay_get_playable_source(stdClass $sisplay): array {
+    $source = sisplay_get_source($sisplay);
+    if ($source === null) {
+        return [null, 'novideo'];
+    }
+    if (\mod_sisplay\local\source\blocklist::is_source_blocked($source)) {
+        return [null, 'sourceblockedplayer'];
+    }
+
+    return [$source, ''];
 }
 
 /**
@@ -371,6 +393,9 @@ function sisplay_delete_instance(int $id): bool {
 
     $DB->delete_records('sisplay_progress', ['sisplayid' => $sisplay->id]);
     $DB->delete_records('sisplay', ['id' => $sisplay->id]);
+    // Deliberately not touched: sisplay_migration rows whose newinstance is this activity. The undo of a migration
+    // needs newcmid (a row without it is "not undoable") and survives a missing new module, so keeping the row lets
+    // a teacher still bring the original activity back; zeroing the link here would strand it hidden.
 
     return true;
 }

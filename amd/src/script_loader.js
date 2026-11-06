@@ -22,6 +22,33 @@
 
 const loaded = {};
 
+// Several scripts may load at the same time (for example HLS and Vimeo). The global define is hidden while at
+// least one of them is loading and put back, once, when the last one has finished.
+let pendingLoads = 0;
+let savedDefine;
+
+/**
+ * Hides the global AMD define while a script loads, counting the loads in progress.
+ */
+const hideDefine = () => {
+    if (pendingLoads === 0) {
+        savedDefine = window.define;
+        window.define = undefined;
+    }
+    pendingLoads++;
+};
+
+/**
+ * Counts a finished load and gives the original define back after the last one.
+ */
+const restoreDefine = () => {
+    pendingLoads--;
+    if (pendingLoads === 0) {
+        window.define = savedDefine;
+        savedDefine = undefined;
+    }
+};
+
 /**
  * Loads the script once.
  *
@@ -31,16 +58,15 @@ const loaded = {};
 export const load = (url) => {
     if (!loaded[url]) {
         loaded[url] = new Promise((resolve, reject) => {
-            const previous = window.define;
-            window.define = undefined;
+            hideDefine();
             const script = document.createElement('script');
             script.src = url;
             script.onload = () => {
-                window.define = previous;
+                restoreDefine();
                 resolve();
             };
             script.onerror = () => {
-                window.define = previous;
+                restoreDefine();
                 reject(new Error('Script failed to load: ' + url));
             };
             document.head.appendChild(script);

@@ -22,6 +22,7 @@ use core_privacy\local\metadata\types\database_table;
 use core_privacy\local\metadata\types\external_location;
 use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\approved_userlist;
+use core_privacy\local\request\transform;
 use core_privacy\local\request\writer;
 use core_privacy\tests\provider_testcase;
 
@@ -65,6 +66,44 @@ final class provider_test extends provider_testcase {
     }
 
     /**
+     * Every column holding user data or data derived from it is declared, and the external hosts are described.
+     */
+    public function test_metadata_declares_all_user_columns_and_generic_hosts(): void {
+        global $DB;
+        $collection = provider::get_metadata(new collection('mod_sisplay'));
+        $tables = [];
+        $locations = [];
+        foreach ($collection->get_collection() as $item) {
+            if ($item instanceof database_table) {
+                $tables[$item->get_name()] = array_keys($item->get_privacy_fields());
+            } else if ($item instanceof external_location) {
+                $locations[$item->get_name()] = array_keys($item->get_privacy_fields());
+            }
+        }
+
+        $columns = static fn(string $table): array => array_keys($DB->get_columns($table));
+        $this->assertEqualsCanonicalizing(
+            array_diff($columns('sisplay_progress'), ['id', 'sisplayid']),
+            $tables['sisplay_progress']
+        );
+        $this->assertEqualsCanonicalizing(array_diff($columns('sisplay_migration'), ['id']), $tables['sisplay_migration']);
+
+        $this->assertContains('referrer', $locations['thirdpartyvideohosts']);
+        $this->assertContains('ip', $locations['thirdpartyvideohosts']);
+        $this->assertContains('referrer', $locations['youtube.com']);
+
+        // Every declared string exists, including the one that mentions the iframe API script.
+        $stringmanager = get_string_manager();
+        foreach ($collection->get_collection() as $item) {
+            $this->assertTrue($stringmanager->string_exists($item->get_summary(), 'mod_sisplay'), $item->get_summary());
+            foreach ($item->get_privacy_fields() as $stringid) {
+                $this->assertTrue($stringmanager->string_exists($stringid, 'mod_sisplay'), $stringid);
+            }
+        }
+        $this->assertStringContainsString('iframe API', get_string('privacy:metadata:external:youtube', 'mod_sisplay'));
+    }
+
+    /**
      * Exporting returns the progress of the user for the activity context.
      */
     public function test_export_returns_progress_for_user(): void {
@@ -72,6 +111,13 @@ final class provider_test extends provider_testcase {
         $this->resetAfterTest();
         [$context, $activity, $student] = $this->prepare();
         $this->insert_progress((int) $activity->id, (int) $student->id, 50.0);
+        $DB->update_record('sisplay_progress', (object) [
+            'id' => $DB->get_field('sisplay_progress', 'id', ['sisplayid' => $activity->id, 'userid' => $student->id]),
+            'timecreated' => 1700000000,
+            'timemodified' => 1700000500,
+            'legacycompleted' => 1,
+            'batchids' => json_encode(['b1', 'b2']),
+        ]);
 
         $contextlist = provider::get_contexts_for_userid((int) $student->id);
         $this->assertEquals([$context->id], $contextlist->get_contextids());
@@ -82,6 +128,10 @@ final class provider_test extends provider_testcase {
         $data = writer::with_context($context)->get_data([]);
         $this->assertEquals(50.0, $data->percent);
         $this->assertEquals(50000, $data->watchedms);
+        $this->assertSame(transform::datetime(1700000000), $data->timecreated);
+        $this->assertSame(transform::datetime(1700000500), $data->timemodified);
+        $this->assertSame(transform::yesno(true), $data->legacycompleted);
+        $this->assertSame(['b1', 'b2'], $data->batchids);
     }
 
     /**
@@ -121,8 +171,8 @@ final class provider_test extends provider_testcase {
         $other = $this->getDataGenerator()->create_user();
         $coursecontext = \context_course::instance($course->id);
         $now = time();
-        $row = ['courseid' => $course->id, 'oldinstance' => 0, 'newcmid' => 0, 'newinstance' => 0,
-            'state' => 'done', 'timecreated' => $now, 'timemodified' => $now];
+        $row = ['courseid' => $course->id, 'oldinstance' => 7, 'newcmid' => 0, 'newinstance' => 9,
+            'snapshot' => json_encode(['visible' => 1]), 'state' => 'done', 'timecreated' => $now, 'timemodified' => $now];
         $mine = $DB->insert_record('sisplay_migration', (object) ($row + ['oldcmid' => 11, 'userid' => $teacher->id]));
         $theirs = $DB->insert_record('sisplay_migration', (object) ($row + ['oldcmid' => 12, 'userid' => $other->id]));
 
@@ -145,6 +195,11 @@ final class provider_test extends provider_testcase {
         provider::export_user_data($approved);
         $data = writer::with_context($coursecontext)->get_data(['sisplay_migration']);
         $this->assertCount(1, (array) $data->migrations);
+        $exported = reset($data->migrations);
+        $this->assertSame(7, $exported->oldinstance);
+        $this->assertSame(9, $exported->newinstance);
+        $this->assertSame(['visible' => 1], $exported->snapshot);
+        $this->assertSame(transform::datetime($now), $exported->timecreated);
 
         provider::delete_data_for_user($approved);
         $this->assertEquals(0, $DB->get_field('sisplay_migration', 'userid', ['id' => $mine]));

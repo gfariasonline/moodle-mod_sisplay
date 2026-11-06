@@ -124,6 +124,53 @@ final class parser_test extends advanced_testcase {
     }
 
     /**
+     * A generic embed never points to the site itself, localhost or a literal IP address.
+     *
+     * @param string $url What the teacher entered.
+     * @dataProvider forbidden_embed_hosts_provider
+     */
+    public function test_embed_rejects_own_host_localhost_and_ip_literals(string $url): void {
+        $this->assertNull(parser::parse(source::EMBED, $url), $url);
+        $this->assertTrue(parser::has_forbidden_embed_host($url), $url);
+    }
+
+    /**
+     * Embed URLs on forbidden hosts.
+     *
+     * @return array[]
+     */
+    public static function forbidden_embed_hosts_provider(): array {
+        return [
+            'own host' => ['https://www.example.com/moodle/login/index.php'],
+            'own host upper case' => ['https://WWW.EXAMPLE.COM/x'],
+            'own host trailing dot' => ['https://www.example.com./x'],
+            'localhost' => ['https://localhost/x'],
+            'localhost with port' => ['https://localhost:8443/x'],
+            'localhost subdomain' => ['https://admin.localhost/x'],
+            'ipv4' => ['https://192.168.0.10/x'],
+            'ipv4 loopback' => ['https://127.0.0.1/x'],
+            'ipv4 metadata' => ['https://169.254.169.254/latest/meta-data'],
+            'ipv4 decimal' => ['https://2130706433/x'],
+            'ipv4 hex' => ['https://0x7f.0.0.1/x'],
+            'ipv4 octal' => ['https://0177.0.0.1/x'],
+            'ipv6 loopback' => ['https://[::1]/x'],
+            'ipv6 mapped' => ['https://[::ffff:127.0.0.1]/x'],
+            'userinfo trick' => ['https://player.example.com@127.0.0.1/x'],
+        ];
+    }
+
+    /**
+     * Direct links and other hosts are not affected by the embed host rules.
+     */
+    public function test_embed_host_rules_do_not_touch_links_or_other_hosts(): void {
+        $this->assertNotNull(parser::parse(source::EMBED, 'https://player.example.com/embed/1'));
+        $this->assertNotNull(parser::parse(source::EMBED, 'https://example.com/embed/1'));
+        $this->assertNotNull(parser::parse(source::EMBED, 'https://localhostel.example.com/embed/1'));
+        $this->assertNotNull(parser::parse(source::LINK, 'https://www.example.com/video.mp4'));
+        $this->assertNotNull(parser::parse(source::LINK, 'https://127.0.0.1/video.mp4'));
+    }
+
+    /**
      * Hostile or malformed input never becomes a source.
      *
      * @param string $type The source type being parsed.

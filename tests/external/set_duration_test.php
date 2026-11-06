@@ -63,6 +63,35 @@ final class set_duration_test extends advanced_testcase {
     }
 
     /**
+     * The permission to add activities is not enough; editing activities is what counts.
+     */
+    public function test_set_duration_uses_manageactivities_not_addinstance(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $activity = $this->create_activity($course->id);
+        $cm = get_coursemodule_from_instance('sisplay', $activity->id);
+        $context = \context_module::instance($cm->id);
+
+        $user = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($user->id, $course->id, 'student');
+        $studentrole = $DB->get_field('role', 'id', ['shortname' => 'student'], MUST_EXIST);
+        assign_capability('mod/sisplay:addinstance', CAP_ALLOW, $studentrole, $context->id, true);
+        $this->setUser($user);
+        $this->assertTrue(has_capability('mod/sisplay:addinstance', $context));
+        try {
+            set_duration::execute($cm->id, 100000);
+            $this->fail('Expected a capability exception.');
+        } catch (\required_capability_exception $e) {
+            $this->assertSame('nopermissions', $e->errorcode);
+        }
+
+        assign_capability('moodle/course:manageactivities', CAP_ALLOW, $studentrole, $context->id, true);
+        $result = set_duration::execute($cm->id, 100000);
+        $this->assertSame(duration::VERIFIED, $result['durationstate']);
+    }
+
+    /**
      * Durations outside the accepted range are rejected.
      *
      * @param int $durationms The rejected duration.

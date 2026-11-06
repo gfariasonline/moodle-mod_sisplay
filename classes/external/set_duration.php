@@ -73,7 +73,7 @@ class set_duration extends external_api {
         [$course, $cm] = get_course_and_cm_from_cmid($params['cmid'], 'sisplay');
         $context = context_module::instance($cm->id);
         self::validate_context($context);
-        require_capability('mod/sisplay:addinstance', $context);
+        require_capability('moodle/course:manageactivities', $context);
 
         $durationms = (int) $params['durationms'];
         if ($durationms < self::MIN_DURATION_MS || $durationms > self::MAX_DURATION_MS) {
