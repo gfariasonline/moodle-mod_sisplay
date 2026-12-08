@@ -12,7 +12,7 @@
 *   **Playback control**: optionally block skipping ahead of the watched point and hide the player controls; choose the player size (16:9, 4:3, 21:9, 1:1).
 *   **Reports tab**: summary cards, a retention chart, the learners by status and a table by learner, with filters, CSV download and the watched map of each learner.
 *   **Web service**: the report data through three read-only functions (see below).
-*   **Moodle app**: the activity opens and tracks progress in the official Moodle app.
+*   **Moodle app**: the activity opens and tracks progress in the official Moodle app (tested with Moodle App 5.2.1 on Android; see [Moodle app](#moodle-app)).
 *   **Migration from SuperVideo**: converts SuperVideo activities and learner progress, with undo.
 *   **Languages**: English and Brazilian Portuguese.
 
