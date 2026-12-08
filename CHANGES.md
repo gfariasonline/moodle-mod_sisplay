@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.2 (stable)
+
+- Declares the supported Moodle versions (`$plugin->supported`, 4.5 to 5.3).
+- Publishing to the camp registry: `.camp/listing.yml`, screenshots and a release workflow; `.gitattributes` keeps development files out of the release ZIP.
+- Repository: GPL v3 `LICENSE` file; the README notes the platform the Moodle App support was tested on.
+- Version 2026120800 with an empty upgrade step.
+
 ## 0.5.1 (stable)
 
 - Fix: restoring a backup with user data no longer fails or collides when a learner is not part of the restore; that progress row is skipped.

@@ -25,7 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'mod_sisplay';
-$plugin->version = 2026110900;
+$plugin->version = 2026120800;
 $plugin->requires = 2024100700;
+$plugin->supported = [405, 503];
 $plugin->maturity = MATURITY_STABLE;
-$plugin->release = '0.5.1';
+$plugin->release = '0.5.2';

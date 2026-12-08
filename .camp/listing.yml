@@ -1,0 +1,36 @@
+# camp registry listing (https://camp-registry.org). Pinned at each tagged release.
+name: SIS Play
+summary: Video activity that records how much of the video each learner actually watched, completes and grades by watched percentage, and gives teachers a reports tab with retention chart and web service.
+description: |
+  SIS Play is a Moodle activity that embeds a video and records how much of
+  it each learner really watched. Teachers can require a minimum percentage
+  for completion and grade, and follow every learner in a reports tab, also
+  available through web services.
+
+  - Video sources: YouTube, Vimeo, an uploaded file, a direct mp4 or m3u8 (HLS) link, or a generic embed (displayed only, not tracked).
+  - Watched map: the player reports the intervals that were played and the server merges them. Skipping ahead or replaying does not inflate the progress, and the learner sees a bar with the parts already watched.
+  - Resume playback where the learner stopped.
+  - Completion by percentage and grade from the watched percentage, sent to the gradebook.
+  - Playback options: block skipping ahead of the watched point (player interface only), hide the player controls, choose the player size (16:9, 4:3, 21:9, 1:1).
+  - Reports tab: summary cards, retention chart, status chart and a table by learner with the map of the intervals watched. Filters by group and by status, and CSV download.
+  - Web service: three read-only functions (summary, learners, retention), with the same permission and group rules as the report page.
+  - Moodle app: opens and tracks progress in the official Moodle app (tested with Moodle App 5.2.1 on Android).
+  - Administrator controls: a domain blocklist applied when an activity is saved and when it is shown, and generic embeds that refuse the site's own host, localhost and IP addresses.
+  - Privacy API, backup and restore, English and Brazilian Portuguese.
+
+  SIS Play cannot prove that a person paid attention: progress is plausible,
+  not proven. No API key, paid service or account is needed; YouTube and
+  Vimeo videos are loaded from those providers.
+labels:
+  - fully-free
+category: activity
+screenshots:
+  - path: .camp/screenshots/01-relatorio-resumo.png
+    caption: "Reports tab: summary cards, retention chart and status chart"
+  - path: .camp/screenshots/02-configuracao.png
+    caption: "Activity settings: video source, detected duration, skip-ahead block, player size and grade"
+  - path: .camp/screenshots/03-mapa-aluno.png
+    caption: "Learner detail: the map of the intervals this learner watched"
+links:
+  docs: https://github.com/gfariasonline/moodle-mod_sisplay#readme
+  issues: https://github.com/gfariasonline/moodle-mod_sisplay/issues

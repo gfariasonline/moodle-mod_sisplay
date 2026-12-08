@@ -1,0 +1,14 @@
+# Publishes each tagged release to the camp registry (https://camp-registry.org).
+# The reusable workflow is pinned to a commit (v1.0.39) instead of the moving @v1 tag,
+# because this job may mint an OIDC token; update the hash on purpose.
+name: Publish release to camp
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  camp:
+    uses: camp-registry/camp-workflows/.github/workflows/release.yml@68f436e17e4f08198b25d9c95616a750e0ae4758 # v1.0.39
