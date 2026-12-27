@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.3 (stable)
+
+- Moodle 5.0 added to the automated tests (4.5, 5.0, 5.1, 5.2 and 5.3, with MariaDB and PostgreSQL).
+- Version 2026122700 with an empty upgrade step.
+
 ## 0.5.2 (stable)
 
 - Declares the supported Moodle versions (`$plugin->supported`, 4.5 to 5.3).

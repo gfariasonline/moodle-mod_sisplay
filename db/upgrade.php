@@ -103,5 +103,10 @@ function xmldb_sisplay_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026120800, 'sisplay');
     }
 
+    if ($oldversion < 2026122700) {
+        // 0.5.3: no schema change; Moodle 5.0 added to the test matrix.
+        upgrade_mod_savepoint(true, 2026122700, 'sisplay');
+    }
+
     return true;
 }
