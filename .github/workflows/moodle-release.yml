@@ -1,0 +1,55 @@
+# Submits each tagged release to the Moodle Marketplace (https://marketplace.moodle.com).
+# The official reusable workflow is pinned to a commit instead of @main, because it receives
+# the Marketplace token; update the hash on purpose.
+# Needs the repository secret MOODLE_MARKETPLACE_TOKEN.
+name: Publish release to Moodle Marketplace
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to be released (e.g. v0.5.4)'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Only the CHANGES.md section of this version: without it the reusable workflow would send
+  # the whole changelog when the GitHub Release does not exist yet (the API limit is 10000 characters).
+  notes:
+    runs-on: ubuntu-24.04
+    outputs:
+      notes: ${{ steps.extract.outputs.notes }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
+
+      - name: Extract the release notes of this version
+        id: extract
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          notes=$(awk -v version="${TAG#v}" '/^## / { found = ($2 == version); next } found' CHANGES.md)
+          if [ -z "${notes//[[:space:]]/}" ]; then
+            echo "::error::CHANGES.md has no section for version ${TAG#v}"
+            exit 1
+          fi
+          {
+            echo 'notes<<END_OF_RELEASE_NOTES'
+            echo "$notes"
+            echo 'END_OF_RELEASE_NOTES'
+          } >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: notes
+    uses: moodlehq/moodle-plugin-release/.github/workflows/moodle-release.yml@7c56bd9ce7b0a3125459924e7bd08570d41b9aa3
+    with:
+      tag: ${{ inputs.tag }}
+      release_notes: ${{ needs.notes.outputs.notes }}
+    secrets:
+      MOODLE_MARKETPLACE_TOKEN: ${{ secrets.MOODLE_MARKETPLACE_TOKEN }}
